@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Comprehensive Audio Diagnostic & Fix Tool</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #f8f9fa;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status-box {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-good { background: #d4edda; border-color: #c3e6cb; }
+        .status-warning { background: #fff3cd; border-color: #ffeaa7; }
+        .status-error { background: #f8d7da; border-color: #f5c6cb; }
+        .status-info { background: #d1ecf1; border-color: #bee5eb; }
+        .button {
+            padding: 12px 24px;
+            margin: 5px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .button:hover { 
+            background: #0056b3; 
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .button:disabled { 
+            background: #6c757d; 
+            cursor: not-allowed; 
+            transform: none;
+            box-shadow: none;
+        }
+        .button.success { background: #28a745; }
+        .button.success:hover { background: #1e7e34; }
+        .button.warning { background: #ffc107; color: #212529; }
+        .button.warning:hover { background: #e0a800; }
+        .button.danger { background: #dc3545; }
+        .button.danger:hover { background: #c82333; }
+        
+        .audio-visualizer {
+            background: #000;
+            border-radius: 8px;
+            margin: 15px 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100px;
+            position: relative;
+        }
+        .audio-level-bar {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        .audio-level-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #ffc107, #dc3545);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+        .audio-level-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .log {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+        }
+        .progress-indicator {
+            margin: 15px 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #007bff;
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .device-list {
+            margin: 10px 0;
+            padding: 0;
+            list-style: none;
+        }
+        .device-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
+        .fix-section {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .issue-card {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+        }
+        .solution-card {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎤 Comprehensive Audio System Diagnostic</h1>
+        <p>Advanced diagnostic tool to identify and fix audio detection issues</p>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 System Status Overview</h2>
+        <div id="browserSupportStatus" class="status-box status-info">
+            <span>🌐</span>
+            <div>
+                <strong>Browser Support:</strong> Checking compatibility...
+            </div>
+        </div>
+        <div id="permissionStatus" class="status-box status-warning">
+            <span>🔐</span>
+            <div>
+                <strong>Microphone Permission:</strong> Not requested yet
+            </div>
+        </div>
+        <div id="deviceStatus" class="status-box status-info">
+            <span>🎤</span>
+            <div>
+                <strong>Audio Devices:</strong> Detecting...
+            </div>
+        </div>
+        <div id="audioContextStatus" class="status-box status-info">
+            <span>🎵</span>
+            <div>
+                <strong>Audio Context:</strong> Not initialized
+            </div>
+        </div>
+        <div id="detectionStatus" class="status-box status-info">
+            <span>🔍</span>
+            <div>
+                <strong>Voice Detection:</strong> Not started
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🎚️ Audio Level Monitor</h2>
+        <div class="audio-visualizer">
+            <div class="audio-level-bar">
+                <div id="audioLevelFill" class="audio-level-fill"></div>
+                <div id="audioLevelText" class="audio-level-text">Audio Level: Not Active</div>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 10px;">
+            <small>Speak into your microphone to see the audio level</small>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🎛️ Diagnostic Controls</h2>
+        <div class="controls">
+            <button class="button" onclick="runFullDiagnostic()">🚀 Run Full Diagnostic</button>
+            <button class="button" onclick="testMicrophoneAccess()">🎤 Test Microphone</button>
+            <button class="button" onclick="testAudioContext()">🎵 Test Audio Context</button>
+            <button class="button" onclick="startVoiceDetection()">🔍 Start Voice Detection</button>
+            <button class="button warning" onclick="simulateVoiceAlert()">🧪 Test Alert System</button>
+            <button class="button success" onclick="fixCommonIssues()">🔧 Auto-Fix Issues</button>
+            <button class="button" onclick="clearLog()">🗑️ Clear Log</button>
+        </div>
+        
+        <div class="progress-indicator" id="progressContainer" style="display: none;">
+            <div><strong>Diagnostic Progress:</strong></div>
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+            <div id="progressText">Starting...</div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>📱 Detected Audio Devices</h2>
+        <ul id="deviceList" class="device-list">
+            <li class="device-item">No devices detected yet - click "Run Full Diagnostic" to scan</li>
+        </ul>
+    </div>
+
+    <div class="test-section" id="issuesSection" style="display: none;">
+        <h2>⚠️ Detected Issues</h2>
+        <div id="issuesList"></div>
+    </div>
+
+    <div class="test-section" id="solutionsSection" style="display: none;">
+        <h2>✅ Recommended Solutions</h2>
+        <div id="solutionsList"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>📋 Diagnostic Log</h2>
+        <div id="log" class="log">System ready. Click "Run Full Diagnostic" to begin testing...\n</div>
+    </div>
+
+    <script>
+        // Global variables
+        let stream = null;
+        let audioContext = null;
+        let audioAnalyser = null;
+        let audioSource = null;
+        let monitoringTimer = null;
+        let diagnosticResults = [];
+        let currentStep = 0;
+        let totalSteps = 7;
+        let issues = [];
+        let solutions = [];
+
+        // Logging function
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logElement = document.getElementById('log');
+            const typeIcon = {
+                info: 'ℹ️',
+                success: '✅',
+                warning: '⚠️',
+                error: '❌',
+                debug: '🔍'
+            };
+            
+            const logMessage = `[${timestamp}] ${typeIcon[type]} ${message}\n`;
+            logElement.textContent += logMessage;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+
+        // Update progress
+        function updateProgress(step, message) {
+            currentStep = step;
+            const percentage = (step / totalSteps) * 100;
+            document.getElementById('progressFill').style.width = percentage + '%';
+            document.getElementById('progressText').textContent = `Step ${step}/${totalSteps}: ${message}`;
+            document.getElementById('progressContainer').style.display = 'block';
+        }
+
+        // Update status boxes
+        function updateStatus(elementId, status, message, icon = '') {
+            const element = document.getElementById(elementId);
+            element.className = `status-box status-${status}`;
+            element.innerHTML = `
+                <span>${icon}</span>
+                <div>${message}</div>
+            `;
+        }
+
+        // Add issue
+        function addIssue(title, description, severity = 'warning') {
+            issues.push({ title, description, severity });
+            updateIssuesDisplay();
+        }
+
+        // Add solution
+        function addSolution(title, description, action = null) {
+            solutions.push({ title, description, action });
+            updateSolutionsDisplay();
+        }
+
+        // Update issues display
+        function updateIssuesDisplay() {
+            const issuesSection = document.getElementById('issuesSection');
+            const issuesList = document.getElementById('issuesList');
+            
+            if (issues.length === 0) {
+                issuesSection.style.display = 'none';
+                return;
+            }
+            
+            issuesSection.style.display = 'block';
+            issuesList.innerHTML = issues.map(issue => `
+                <div class="issue-card">
+                    <h4>⚠️ ${issue.title}</h4>
+                    <p>${issue.description}</p>
+                    <small><strong>Severity:</strong> ${issue.severity}</small>
+                </div>
+            `).join('');
+        }
+
+        // Update solutions display
+        function updateSolutionsDisplay() {
+            const solutionsSection = document.getElementById('solutionsSection');
+            const solutionsList = document.getElementById('solutionsList');
+            
+            if (solutions.length === 0) {
+                solutionsSection.style.display = 'none';
+                return;
+            }
+            
+            solutionsSection.style.display = 'block';
+            solutionsList.innerHTML = solutions.map((solution, index) => `
+                <div class="solution-card">
+                    <h4>✅ ${solution.title}</h4>
+                    <p>${solution.description}</p>
+                    ${solution.action ? `<button class="button success" onclick="${solution.action}">Apply Fix</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Main diagnostic function
+        async function runFullDiagnostic() {
+            log('Starting comprehensive audio diagnostic...', 'info');
+            issues = [];
+            solutions = [];
+            diagnosticResults = [];
+            
+            try {
+                updateProgress(1, 'Checking browser support');
+                await testBrowserSupport();
+                
+                updateProgress(2, 'Detecting audio devices');
+                await testDeviceEnumeration();
+                
+                updateProgress(3, 'Testing microphone access');
+                await testMicrophoneAccess();
+                
+                updateProgress(4, 'Testing audio context');
+                await testAudioContext();
+                
+                updateProgress(5, 'Testing MediaRecorder');
+                await testMediaRecorder();
+                
+                updateProgress(6, 'Testing voice detection');
+                await testVoiceDetectionSystem();
+                
+                updateProgress(7, 'Analyzing results');
+                await analyzeResults();
+                
+                log('Diagnostic completed successfully!', 'success');
+                
+            } catch (error) {
+                log(`Diagnostic failed: ${error.message}`, 'error');
+                addIssue('Diagnostic Failure', `The diagnostic process failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Test browser support
+        async function testBrowserSupport() {
+            log('Testing browser API support...', 'info');
+            
+            const tests = [
+                { name: 'navigator.mediaDevices', test: () => !!navigator.mediaDevices },
+                { name: 'getUserMedia', test: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) },
+                { name: 'MediaRecorder', test: () => !!window.MediaRecorder },
+                { name: 'AudioContext', test: () => !!(window.AudioContext || window.webkitAudioContext) },
+                { name: 'enumerateDevices', test: () => !!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) }
+            ];
+            
+            let supportedCount = 0;
+            for (const test of tests) {
+                const supported = test.test();
+                log(`${test.name}: ${supported ? 'Supported' : 'Not supported'}`, supported ? 'success' : 'error');
+                
+                if (supported) {
+                    supportedCount++;
+                } else {
+                    addIssue(`${test.name} Not Supported`, `Your browser doesn't support ${test.name}, which is required for audio functionality.`, 'error');
+                }
+            }
+            
+            const allSupported = supportedCount === tests.length;
+            updateStatus('browserSupportStatus', allSupported ? 'good' : 'error', 
+                `Browser Support: ${supportedCount}/${tests.length} features supported`, '🌐');
+            
+            if (!allSupported) {
+                addSolution('Update Browser', 'Use a modern browser like Chrome, Firefox, or Edge with up-to-date WebRTC support.');
+            }
+        }
+
+        // Test device enumeration
+        async function testDeviceEnumeration() {
+            log('Testing device enumeration...', 'info');
+            
+            try {
+                if (!navigator.mediaDevices?.enumerateDevices) {
+                    throw new Error('Device enumeration not supported');
+                }
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const audioInputs = devices.filter(device => device.kind === 'audioinput');
+                
+                log(`Found ${audioInputs.length} audio input device(s)`, 'success');
+                
+                const deviceList = document.getElementById('deviceList');
+                if (audioInputs.length === 0) {
+                    deviceList.innerHTML = '<li class="device-item">❌ No audio input devices found</li>';
+                    addIssue('No Audio Devices', 'No microphone devices were detected. Please connect a microphone.', 'error');
+                    updateStatus('deviceStatus', 'error', 'Audio Devices: No microphones detected', '🎤');
+                } else {
+                    deviceList.innerHTML = audioInputs.map((device, index) => `
+                        <li class="device-item">
+                            🎤 ${device.label || `Microphone ${index + 1}`}
+                            <br><small>Device ID: ${device.deviceId}</small>
+                        </li>
+                    `).join('');
+                    updateStatus('deviceStatus', 'good', `Audio Devices: ${audioInputs.length} microphone(s) found`, '🎤');
+                }
+                
+            } catch (error) {
+                log(`Device enumeration failed: ${error.message}`, 'error');
+                addIssue('Device Detection Failed', `Unable to detect audio devices: ${error.message}`, 'error');
+                updateStatus('deviceStatus', 'error', 'Audio Devices: Detection failed', '🎤');
+            }
+        }
+
+        // Test microphone access
+        async function testMicrophoneAccess() {
+            log('Testing microphone access...', 'info');
+            
+            try {
+                // Clean up existing stream
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+                
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        sampleRate: 44100
+                    }
+                });
+                
+                const audioTracks = stream.getAudioTracks();
+                log(`Microphone access granted! Got ${audioTracks.length} audio track(s)`, 'success');
+                
+                // Check track details
+                audioTracks.forEach((track, index) => {
+                    log(`Track ${index + 1}: ${track.label} (${track.readyState})`, 'info');
+                    log(`  - Enabled: ${track.enabled}, Muted: ${track.muted}`, 'debug');
+                    
+                    if (track.muted) {
+                        addIssue('Microphone Muted', `Audio track "${track.label}" is muted. This may prevent voice detection.`, 'warning');
+                        addSolution('Unmute Microphone', 'Check your system audio settings and unmute your microphone.');
+                    }
+                });
+                
+                updateStatus('permissionStatus', 'good', 'Microphone Permission: Granted', '🔐');
+                
+            } catch (error) {
+                log(`Microphone access failed: ${getErrorMessage(error)}`, 'error');
+                updateStatus('permissionStatus', 'error', `Microphone Permission: ${getErrorMessage(error)}`, '🔐');
+                
+                addIssue('Microphone Access Denied', getErrorMessage(error), 'error');
+                
+                if (error.name === 'NotAllowedError') {
+                    addSolution('Grant Microphone Permission', 'Click the microphone icon in your browser\'s address bar and allow microphone access.');
+                } else if (error.name === 'NotFoundError') {
+                    addSolution('Connect Microphone', 'Connect a microphone to your computer and refresh the page.');
+                } else if (error.name === 'NotReadableError') {
+                    addSolution('Close Other Applications', 'Close other applications that might be using your microphone (like Zoom, Skype, etc.).');
+                }
+            }
+        }
+
+        // Test audio context
+        async function testAudioContext() {
+            log('Testing audio context...', 'info');
+            
+            try {
+                if (!stream) {
+                    throw new Error('No audio stream available - microphone access required first');
+                }
+                
+                // Create audio context
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioContextClass();
+                
+                log(`Audio context created - State: ${audioContext.state}`, 'info');
+                
+                // Resume if suspended
+                if (audioContext.state === 'suspended') {
+                    log('Audio context suspended, attempting to resume...', 'warning');
+                    await audioContext.resume();
+                    log(`Audio context resumed - New state: ${audioContext.state}`, 'success');
+                }
+                
+                if (audioContext.state !== 'running') {
+                    throw new Error(`Audio context not running: ${audioContext.state}`);
+                }
+                
+                // Create analyser
+                audioAnalyser = audioContext.createAnalyser();
+                audioAnalyser.fftSize = 2048;
+                audioAnalyser.smoothingTimeConstant = 0.3;
+                
+                // Connect audio source
+                audioSource = audioContext.createMediaStreamSource(stream);
+                audioSource.connect(audioAnalyser);
+                
+                log('Audio analysis pipeline created successfully', 'success');
+                updateStatus('audioContextStatus', 'good', 'Audio Context: Running and connected', '🎵');
+                
+            } catch (error) {
+                log(`Audio context test failed: ${error.message}`, 'error');
+                updateStatus('audioContextStatus', 'error', `Audio Context: ${error.message}`, '🎵');
+                
+                addIssue('Audio Context Failed', error.message, 'error');
+                
+                if (error.message.includes('suspended')) {
+                    addSolution('User Interaction Required', 'Click anywhere on the page to activate audio context, then try again.');
+                }
+            }
+        }
+
+        // Test MediaRecorder
+        async function testMediaRecorder() {
+            log('Testing MediaRecorder...', 'info');
+            
+            if (!window.MediaRecorder) {
+                log('MediaRecorder not supported', 'error');
+                addIssue('MediaRecorder Not Supported', 'Your browser doesn\'t support MediaRecorder API.', 'error');
+                return;
+            }
+            
+            if (!stream) {
+                log('No audio stream for MediaRecorder test', 'warning');
+                return;
+            }
+            
+            try {
+                const mimeTypes = [
+                    'audio/webm;codecs=opus',
+                    'audio/webm',
+                    'audio/mp4',
+                    'audio/ogg;codecs=opus'
+                ];
+                
+                const supportedTypes = mimeTypes.filter(type => MediaRecorder.isTypeSupported(type));
+                log(`MediaRecorder supported formats: ${supportedTypes.join(', ')}`, 'success');
+                
+                if (supportedTypes.length === 0) {
+                    addIssue('No Supported Audio Formats', 'MediaRecorder doesn\'t support any common audio formats.', 'error');
+                    return;
+                }
+                
+                // Test recording
+                const recorder = new MediaRecorder(stream, { mimeType: supportedTypes[0] });
+                const chunks = [];
+                
+                recorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        chunks.push(event.data);
+                    }
+                };
+                
+                recorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: supportedTypes[0] });
+                    log(`MediaRecorder test successful - Recorded ${blob.size} bytes`, 'success');
+                };
+                
+                recorder.start();
+                setTimeout(() => {
+                    if (recorder.state === 'recording') {
+                        recorder.stop();
+                    }
+                }, 1000); // Record for 1 second
+                
+            } catch (error) {
+                log(`MediaRecorder test failed: ${error.message}`, 'error');
+                addIssue('MediaRecorder Failed', error.message, 'warning');
+            }
+        }
+
+        // Test voice detection system
+        async function testVoiceDetectionSystem() {
+            log('Testing voice detection system...', 'info');
+            
+            if (!audioAnalyser) {
+                log('Audio analyser not available for voice detection test', 'error');
+                addIssue('Voice Detection Unavailable', 'Audio analyser not initialized - voice detection cannot work.', 'error');
+                updateStatus('detectionStatus', 'error', 'Voice Detection: Audio analyser missing', '🔍');
+                return;
+            }
+            
+            try {
+                // Test audio data retrieval
+                const bufferLength = audioAnalyser.frequencyBinCount;
+                const dataArray = new Uint8Array(bufferLength);
+                audioAnalyser.getByteFrequencyData(dataArray);
+                
+                const sum = dataArray.reduce((a, b) => a + b, 0);
+                const avgLevel = sum / bufferLength;
+                const normalizedLevel = avgLevel / 255;
+                
+                log(`Voice detection test - Buffer: ${bufferLength}, Avg level: ${avgLevel.toFixed(2)}, Normalized: ${normalizedLevel.toFixed(4)}`, 'info');
+                
+                if (sum === 0) {
+                    log('Warning: No audio data detected - microphone might be muted or not working', 'warning');
+                    addIssue('No Audio Data', 'The microphone is not receiving any audio input. Check if it\'s muted or disconnected.', 'warning');
+                    addSolution('Check Microphone Settings', 'Verify your microphone is not muted in system settings and is set as the default recording device.');
+                } else if (avgLevel < 5) {
+                    log('Warning: Very low audio levels detected', 'warning');
+                    addIssue('Low Audio Levels', 'Audio input levels are very low. Voice detection may not work properly.', 'warning');
+                    addSolution('Increase Microphone Volume', 'Increase your microphone volume in system settings or speak closer to the microphone.');
+                } else {
+                    log('Voice detection system appears to be working correctly', 'success');
+                }
+                
+                updateStatus('detectionStatus', 'good', 'Voice Detection: System ready', '🔍');
+                
+                // Start real-time monitoring
+                startVoiceDetection();
+                
+            } catch (error) {
+                log(`Voice detection test failed: ${error.message}`, 'error');
+                updateStatus('detectionStatus', 'error', `Voice Detection: ${error.message}`, '🔍');
+                addIssue('Voice Detection Failed', error.message, 'error');
+            }
+        }
+
+        // Start voice detection monitoring
+        function startVoiceDetection() {
+            if (!audioAnalyser) {
+                log('Cannot start voice detection - audio analyser not available', 'error');
+                return;
+            }
+            
+            if (monitoringTimer) {
+                clearInterval(monitoringTimer);
+            }
+            
+            log('Starting real-time voice detection monitoring...', 'info');
+            
+            monitoringTimer = setInterval(() => {
+                try {
+                    const bufferLength = audioAnalyser.frequencyBinCount;
+                    const dataArray = new Uint8Array(bufferLength);
+                    audioAnalyser.getByteFrequencyData(dataArray);
+                    
+                    const sum = dataArray.reduce((a, b) => a + b, 0);
+                    const avgLevel = sum / bufferLength;
+                    const normalizedLevel = avgLevel / 255;
+                    const percentage = Math.min(normalizedLevel * 100, 100);
+                    
+                    // Update visual indicator
+                    document.getElementById('audioLevelFill').style.width = percentage + '%';
+                    document.getElementById('audioLevelText').textContent = `Audio Level: ${percentage.toFixed(1)}%`;
+                    
+                    // Simple voice detection (for testing)
+                    if (normalizedLevel > 0.05) { // Threshold for voice detection
+                        const now = Date.now();
+                        if (now - lastVoiceDetectionTime > 2000) { // 2 second cooldown
+                            log(`Voice detected! Level: ${normalizedLevel.toFixed(4)}`, 'success');
+                            lastVoiceDetectionTime = now;
+                        }
+                    }
+                    
+                } catch (error) {
+                    log(`Voice monitoring error: ${error.message}`, 'error');
+                }
+            }, 100); // Update every 100ms
+        }
+
+        // Analyze results and provide recommendations
+        async function analyzeResults() {
+            log('Analyzing diagnostic results...', 'info');
+            
+            // Overall assessment
+            const hasStream = !!stream;
+            const hasAudioContext = !!audioContext && audioContext.state === 'running';
+            const hasAnalyser = !!audioAnalyser;
+            
+            if (hasStream && hasAudioContext && hasAnalyser) {
+                log('✅ All major components are working correctly!', 'success');
+                if (issues.length === 0) {
+                    addSolution('System Ready', 'Your audio system is properly configured and ready for voice detection.');
+                }
+            } else {
+                log('❌ Some components are not working properly', 'error');
+                
+                if (!hasStream) {
+                    addSolution('Fix Microphone Access', 'Grant microphone permissions and ensure a microphone is connected.');
+                }
+                if (!hasAudioContext) {
+                    addSolution('Fix Audio Context', 'Audio context needs user interaction. Click anywhere on the page and try again.');
+                }
+            }
+            
+            // Provide specific recommendations based on detected issues
+            if (issues.length > 0) {
+                log(`Found ${issues.length} issue(s) that need attention`, 'warning');
+            } else {
+                log('No significant issues detected!', 'success');
+            }
+        }
+
+        // Auto-fix common issues
+        async function fixCommonIssues() {
+            log('Attempting to fix common audio issues...', 'info');
+            
+            try {
+                // Fix 1: Resume audio context if suspended
+                if (audioContext && audioContext.state === 'suspended') {
+                    log('Fixing suspended audio context...', 'info');
+                    await audioContext.resume();
+                    log('Audio context resumed successfully', 'success');
+                }
+                
+                // Fix 2: Reinitialize audio if needed
+                if (!audioAnalyser && stream) {
+                    log('Reinitializing audio analysis...', 'info');
+                    await testAudioContext();
+                }
+                
+                // Fix 3: Restart monitoring if stopped
+                if (!monitoringTimer && audioAnalyser) {
+                    log('Restarting voice detection monitoring...', 'info');
+                    startVoiceDetection();
+                }
+                
+                log('Auto-fix completed', 'success');
+                
+            } catch (error) {
+                log(`Auto-fix failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Simulate voice alert for testing
+        function simulateVoiceAlert() {
+            log('🧪 SIMULATING VOICE DETECTION ALERT', 'warning');
+            alert('🚨 Voice Detection Alert!\n\nThis is what would happen when background voices are detected during an interview.');
+        }
+
+        // Get user-friendly error message
+        function getErrorMessage(error) {
+            switch (error.name) {
+                case 'NotAllowedError':
+                    return 'Permission denied - Please allow microphone access';
+                case 'NotFoundError':
+                    return 'No microphone found - Please connect a microphone';
+                case 'NotReadableError':
+                    return 'Microphone in use - Close other applications using the microphone';
+                case 'OverconstrainedError':
+                    return 'Audio constraints not supported - Try a different microphone';
+                default:
+                    return error.message || 'Unknown audio error';
+            }
+        }
+
+        // Clear log
+        function clearLog() {
+            document.getElementById('log').textContent = 'Log cleared.\n';
+            issues = [];
+            solutions = [];
+            updateIssuesDisplay();
+            updateSolutionsDisplay();
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('Audio diagnostic tool loaded and ready', 'success');
+            
+            // Show initial browser info
+            log(`Browser: ${navigator.userAgent}`, 'debug');
+            log(`Platform: ${navigator.platform}`, 'debug');
+            
+            // Quick initial check
+            if (!navigator.mediaDevices) {
+                updateStatus('browserSupportStatus', 'error', 'Browser Support: MediaDevices API not available', '🌐');
+                addIssue('Unsupported Browser', 'Your browser doesn\'t support the required WebRTC APIs. Please use Chrome, Firefox, or Edge.', 'error');
+            }
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            if (monitoringTimer) {
+                clearInterval(monitoringTimer);
+            }
+        });
+    </script>
+</body>
+</html>

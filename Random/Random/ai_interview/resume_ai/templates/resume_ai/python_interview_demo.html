@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python-Based Interview Recording</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .recording-controls {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .voice-question-controls {
+            background: #f3e5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .status-display {
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .messages {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 16px;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .stop-btn {
+            background-color: #f44336;
+        }
+        
+        .stop-btn:hover {
+            background-color: #da190b;
+        }
+        
+        .process-btn {
+            background-color: #2196F3;
+        }
+        
+        .process-btn:hover {
+            background-color: #0b7dda;
+        }
+        
+        input[type="text"], input[type="number"] {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #4CAF50;
+            background-color: #f9f9f9;
+        }
+        
+        .timestamp {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .evaluation-results {
+            background: #e1f5fe;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .evaluation-results h3 {
+            color: #01579b;
+            margin-top: 0;
+        }
+        
+        .status-info p {
+            margin: 5px 0;
+            padding: 5px;
+            background: rgba(76, 175, 80, 0.1);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body data-session-id="123">
+    <div class="container">
+        <h1>🎥 Python-Based Interview Recording System</h1>
+        <p><strong>All complex logic is now handled in Python!</strong> This JavaScript only manages browser recording.</p>
+        
+        <!-- Recording Controls -->
+        <div class="recording-controls">
+            <h2>📹 Main Interview Recording</h2>
+            <button id="start-recording-btn" onclick="handleStartRecording()">
+                🎬 Start Interview Recording
+            </button>
+            <button id="stop-recording-btn" onclick="handleStopRecording()" class="stop-btn" disabled>
+                ⏹️ Stop Interview Recording
+            </button>
+            <button onclick="handleGetStatus()">
+                📊 Get Status
+            </button>
+        </div>
+        
+        <!-- Voice Question Controls -->
+        <div class="voice-question-controls">
+            <h2>🎤 Voice Question Management</h2>
+            <div>
+                <input type="number" id="question-id" placeholder="Question ID (e.g., 1)" value="1">
+                <input type="text" id="question-text" placeholder="Question text" value="Tell me about your Python experience">
+            </div>
+            <br>
+            <button id="start-voice-btn" onclick="handleStartVoiceQuestion()">
+                🎙️ Start Voice Question
+            </button>
+            <button id="end-voice-btn" onclick="handleEndVoiceQuestion()" disabled>
+                ⏸️ End Voice Question
+            </button>
+            <button id="process-voice-btn" onclick="handleProcessVoiceAnswer()" class="process-btn" disabled>
+                🤖 Process with AI
+            </button>
+        </div>
+        
+        <!-- Status Display -->
+        <div class="status-display">
+            <h2>📊 Recording Status</h2>
+            <div id="recording-status">
+                <p>Status will appear here...</p>
+            </div>
+        </div>
+        
+        <!-- AI Evaluation Results -->
+        <div id="ai-evaluation">
+            <!-- AI evaluation results will appear here -->
+        </div>
+        
+        <!-- Messages -->
+        <div class="messages">
+            <h2>📝 Messages</h2>
+            <div id="recording-messages">
+                <!-- Messages will appear here -->
+            </div>
+        </div>
+        
+        <!-- Explanation -->
+        <div style="margin-top: 30px; padding: 20px; background-color: #f0f8ff; border-radius: 8px;">
+            <h2>🐍 How This Python System Works</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h3>✅ What's in Python (Easy to Understand)</h3>
+                    <ul>
+                        <li>📊 All recording logic and session management</li>
+                        <li>⏰ Timestamp calculations and duration tracking</li>
+                        <li>🎙️ Voice question start/end marker management</li>
+                        <li>🤖 AI processing with OpenAI integration</li>
+                        <li>🔍 Proctoring event logging and metadata</li>
+                        <li>💾 File system operations and data storage</li>
+                        <li>📈 Status reporting and error handling</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>🌐 What's in JavaScript (Minimal Browser Stuff)</h3>
+                    <ul>
+                        <li>📹 Camera/microphone access (browser security requirement)</li>
+                        <li>🎬 MediaRecorder API for actual recording</li>
+                        <li>📡 Simple AJAX calls to Python backend</li>
+                        <li>🖼️ UI updates and message display</li>
+                        <li>🔄 Button state management</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <h3>🔄 Simple Workflow</h3>
+            <ol>
+                <li><strong>Click "Start Recording"</strong> → JavaScript gets camera permission → Calls Python backend</li>
+                <li><strong>Python handles</strong> → Creates session, manages metadata, tracks timing</li>
+                <li><strong>Click "Start Voice Question"</strong> → JavaScript calls Python → Python marks timestamp</li>
+                <li><strong>Click "End Voice Question"</strong> → JavaScript calls Python → Python calculates duration</li>
+                <li><strong>Click "Process with AI"</strong> → Python handles OpenAI API → Returns evaluation</li>
+            </ol>
+            
+            <p><strong>🎯 Result:</strong> You can now read and modify all the recording logic in Python! 
+               The JavaScript is minimal and just handles browser requirements.</p>
+        </div>
+    </div>
+
+    <!-- Load the simple recorder JavaScript -->
+    <script src="/static/resume_ai/js/simple_recorder.js"></script>
+    
+    <script>
+        // Simple button handlers that call Python backend
+        async function handleStartRecording() {
+            const success = await startInterviewRecording();
+            if (success) {
+                document.getElementById('start-recording-btn').disabled = true;
+                document.getElementById('stop-recording-btn').disabled = false;
+                document.getElementById('start-voice-btn').disabled = false;
+            }
+        }
+        
+        async function handleStopRecording() {
+            const success = await stopInterviewRecording();
+            if (success) {
+                document.getElementById('start-recording-btn').disabled = false;
+                document.getElementById('stop-recording-btn').disabled = true;
+                document.getElementById('start-voice-btn').disabled = true;
+                document.getElementById('end-voice-btn').disabled = true;
+                document.getElementById('process-voice-btn').disabled = true;
+            }
+        }
+        
+        async function handleStartVoiceQuestion() {
+            const questionId = document.getElementById('question-id').value;
+            const questionText = document.getElementById('question-text').value;
+            
+            if (!questionId || !questionText) {
+                alert('Please enter both question ID and text');
+                return;
+            }
+            
+            const result = await startVoiceQuestion(parseInt(questionId), questionText);
+            if (result.success) {
+                document.getElementById('start-voice-btn').disabled = true;
+                document.getElementById('end-voice-btn').disabled = false;
+            }
+        }
+        
+        async function handleEndVoiceQuestion() {
+            const result = await endVoiceQuestion();
+            if (result.success) {
+                document.getElementById('start-voice-btn').disabled = false;
+                document.getElementById('end-voice-btn').disabled = true;
+                document.getElementById('process-voice-btn').disabled = false;
+            }
+        }
+        
+        async function handleProcessVoiceAnswer() {
+            const questionId = document.getElementById('question-id').value;
+            
+            if (!questionId) {
+                alert('Please enter question ID');
+                return;
+            }
+            
+            const result = await processVoiceAnswer(parseInt(questionId));
+            if (result.success) {
+                document.getElementById('process-voice-btn').disabled = true;
+            }
+        }
+        
+        async function handleGetStatus() {
+            await getRecordingStatus();
+        }
+        
+        // Auto-update status every 5 seconds
+        setInterval(async function() {
+            await getRecordingStatus();
+        }, 5000);
+        
+        // Show initial message
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                globalRecorder.showMessage('Python-based recording system ready! 🐍');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

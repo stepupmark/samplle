@@ -1,0 +1,735 @@
+{% extends 'resume_ai/base.html' %}
+
+{% block title %}Interview - AI Interview System{% endblock %}
+
+{% load static %}
+
+{% block extra_css %}
+<style>
+    .interview-card {
+        margin-top: 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        background: rgba(255,255,255,0.95);
+    }
+    .question {
+        animation: fadeInUp 0.7s;
+        padding: 20px;
+        margin: 20px 0;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+    }
+    .timer {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #ff5722;
+        background: rgba(255, 87, 34, 0.1);
+        padding: 8px 16px;
+        border-radius: 25px;
+        border: 2px solid #ff5722;
+    }
+    .code-question {
+        background-color: #f8f9fa;
+        border-left: 4px solid #007bff;
+        padding: 15px;
+        margin: 10px 0;
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        border-radius: 8px;
+    }
+    .mcq-option {
+        padding: 12px 16px;
+        margin: 8px 0;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        background-color: #fafafa;
+        transition: all 0.3s ease;
+    }
+    .mcq-option:hover {
+        background-color: #f0f8ff;
+        border-color: #007bff;
+        transform: translateX(5px);
+    }
+    .progress-indicator {
+        margin-bottom: 20px;
+    }
+    .progress-bar {
+        transition: width 0.3s ease;
+    }
+    .voice-answer-section {
+        border: 2px dashed #007bff;
+        border-radius: 12px;
+        padding: 20px;
+        background-color: #f8f9fa;
+    }
+    .answered {
+        border-left: 4px solid #28a745 !important;
+        background-color: #f8fff8 !important;
+    }
+    .current-question {
+        border-left: 4px solid #007bff !important;
+        background-color: #f0f8ff !important;
+    }
+    .unanswered {
+        border-left: 4px solid #ffc107 !important;
+        background-color: #fffbf0 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    {% if error_message %}
+    <div class="container mt-5">
+        <div class="alert alert-danger text-center">{{ error_message }}</div>
+    </div>
+    {% endif %}
+
+    <div class="container" data-session-id="{{ session.id }}">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card interview-card animate__animated animate__fadeInUp">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h2>Interview for {{ session.role }}</h2>
+                                <small class="text-info">Step 3 of 4: Answer the interview questions</small>
+                                {% if questions %}
+                                    <br><small class="text-muted">{{ questions|length }} Questions Total</small>
+                                {% endif %}
+                            </div>
+                            <div class="timer" id="timer">15:00</div>
+                        </div>
+                        
+                        <!-- Progress Bar -->
+                        <div class="progress-indicator">
+                            <div class="progress">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: 0%" id="progressBar">
+                                    Question 1 of {{ questions|length }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Instructions -->
+                        <div class="alert alert-info">
+                            <strong>📝 Important:</strong> Make sure to answer all questions to get an accurate score. 
+                            Questions without answers will receive 0 points and affect your overall rating.
+                        </div>
+
+                        <!-- Debug Information -->
+                        <div id="debug-info" style="background: #f8f9fa; padding: 10px; margin: 10px 0; font-size: 12px; border-radius: 4px;">
+                            <strong>Debug Info:</strong><br>
+                            Questions loaded: <span id="debug-questions-count">0</span><br>
+                            Current question: <span id="debug-current-question">0</span><br>
+                            Status: <span id="debug-status">Loading...</span>
+                        </div>
+
+                        <form method="post" id="interviewForm" onsubmit="return validateBeforeSubmit()">
+                            {% csrf_token %}
+                            
+            <!-- Hidden JSON data for fallback -->
+            {{ questions|json_script:"questions-data" }}
+            
+            <div id="questionContainer">
+                <div class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading questions...</span>
+                    </div>
+                    <p class="mt-2">Loading interview questions...</p>
+                </div>
+            </div>                            <div class="d-flex justify-content-between mt-4">
+                                <button type="button" class="btn btn-secondary" id="prevBtn" style="display:none;">Previous</button>
+                                <button type="button" class="btn btn-primary" id="nextBtn" style="display:none;">Next</button>
+                                <button type="submit" class="btn btn-success" id="submitBtn" style="display:none;">Submit Interview</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // SIMPLIFIED INTERVIEW QUESTION DISPLAY
+        
+        console.log('🚀 Starting simplified interview system...');
+        
+        // Global variables
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let sessionId = document.querySelector('[data-session-id]')?.getAttribute('data-session-id');
+        
+        // Session ID debugging
+        console.log(`🔍 Session initialized: ${sessionId || 'NOT FOUND'}`);
+        if (!sessionId) {
+            console.error('❌ CRITICAL: No session ID found! Check data-session-id attribute.');
+        }
+        
+        // DOM elements
+        const questionContainer = document.getElementById('questionContainer');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const progressBar = document.getElementById('progressBar');
+        const debugStatus = document.getElementById('debug-status');
+        const debugCount = document.getElementById('debug-questions-count');
+        const debugCurrent = document.getElementById('debug-current-question');
+        
+        // Debug logging
+        function debugLog(message) {
+            console.log('🎯 INTERVIEW: ' + message);
+            if (debugStatus) {
+                debugStatus.textContent = message;
+            }
+        }
+        
+        // ============================================================================
+        // 🔥 NEW: Real-time answer saving function WITH ENHANCED DEBUGGING
+        // ============================================================================
+        function saveAnswerToServer(questionNum, answer) {
+            console.log(`� Saving Q${questionNum}: ${answer.length} chars`);
+            
+            if (!sessionId) {
+                console.error('❌ No session ID - cannot save answer');
+                return;
+            }
+            
+            const csrfToken = getCookie('csrftoken');
+            if (!csrfToken) {
+                console.error('❌ No CSRF token - cannot save answer');
+                return;
+            }
+            
+            const data = {
+                session_id: sessionId,
+                question_num: `q${questionNum}`,
+                answer: answer
+            };
+            
+            fetch('/api/save-answer/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    console.log(`✅ Saved Q${questionNum} (${result.non_empty_count}/${result.answer_count} answered)`);
+                    updateProgress();
+                } else {
+                    console.error(`❌ Save failed Q${questionNum}: ${result.error}`);
+                }
+            })
+            .catch(error => {
+                console.error(`⚠️  Save error Q${questionNum}:`, error.message);
+            });
+        }
+        
+        // Get CSRF token from cookies
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        // ============================================================================
+        
+        // Load questions from Django backend
+        function loadQuestions() {
+            debugLog('Loading questions from backend...');
+            
+            try {
+                // Debug: Check what we receive from Django
+                console.log('Raw questions_json from Django:', '{{ questions_json|escapejs }}');
+                
+                // Method 1: Try JSON script element
+                const questionsElement = document.getElementById('questions-data');
+                if (questionsElement) {
+                    try {
+                        const jsonData = questionsElement.textContent.trim();
+                        if (jsonData) {
+                            questions = JSON.parse(jsonData);
+                            debugLog(`✅ Loaded ${questions.length} questions via JSON script`);
+                            console.log('Questions from JSON script:', questions);
+                            
+                            if (debugCount) {
+                                debugCount.textContent = questions.length;
+                            }
+                            
+                            return true;
+                        }
+                    } catch (e) {
+                        console.error('Failed to parse JSON script:', e);
+                    }
+                }
+                
+                // Method 2: Direct template variable
+                const backendQuestions = {{ questions_json|safe }};
+                
+                console.log('Parsed backendQuestions:', backendQuestions);
+                console.log('Type of backendQuestions:', typeof backendQuestions);
+                console.log('Is array:', Array.isArray(backendQuestions));
+                
+                if (backendQuestions && Array.isArray(backendQuestions) && backendQuestions.length > 0) {
+                    questions = backendQuestions;
+                    debugLog(`✅ Loaded ${questions.length} questions via direct method`);
+                    console.log('Questions loaded:', questions);
+                    
+                    if (debugCount) {
+                        debugCount.textContent = questions.length;
+                    }
+                    
+                    return true;
+                } else {
+                    debugLog('❌ No questions found or invalid format');
+                    console.error('Backend questions check failed:', {
+                        questionsElement: !!questionsElement,
+                        backendQuestions: backendQuestions,
+                        isArray: Array.isArray(backendQuestions),
+                        length: backendQuestions ? backendQuestions.length : 'N/A'
+                    });
+                    return false;
+                }
+            } catch (error) {
+                debugLog('❌ Error loading questions: ' + error.message);
+                console.error('Question loading error:', error);
+                console.error('Error stack:', error.stack);
+                return false;
+            }
+        }
+        
+        // Render a single question
+        function renderQuestion(index) {
+            if (index < 0 || index >= questions.length) {
+                return '<div class="alert alert-danger">Invalid question index</div>';
+            }
+            
+            const question = questions[index];
+            const questionNum = index + 1;
+            
+            let html = `
+                <div class="question">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5>Question ${questionNum} of ${questions.length}</h5>
+                        <span class="badge bg-primary">${question.type.toUpperCase()}</span>
+                    </div>
+                    
+                    <div class="question-text mb-3">
+                        <p><strong>${question.question}</strong></p>
+                    </div>
+                    
+                    <div class="answer-section">
+            `;
+            
+            // Render based on question type
+            switch (question.type) {
+                case 'mcq':
+                case 'mcq_pseudocode':
+                case 'coding':
+                    if (question.options && Array.isArray(question.options)) {
+                        question.options.forEach((option, i) => {
+                            html += `
+                                <div class="mcq-option">
+                                    <input class="form-check-input" type="radio" name="answer_${questionNum}" 
+                                           value="${option}" id="q${questionNum}_${i}">
+                                    <label class="form-check-label ms-2" for="q${questionNum}_${i}">
+                                        ${option}
+                                    </label>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        html += '<div class="alert alert-warning">No options available for this question.</div>';
+                    }
+                    break;
+                    
+                case 'voice':
+                    html += `
+                        <div class="voice-answer-section">
+                            <p class="text-info mb-3">🎤 This is a voice question. Please record your answer.</p>
+                            <button type="button" class="btn btn-success me-2" onclick="startVoiceRecording(${questionNum})">
+                                Start Recording
+                            </button>
+                            <button type="button" class="btn btn-danger" onclick="stopVoiceRecording(${questionNum})" style="display:none;" id="stopBtn_${questionNum}">
+                                Stop Recording
+                            </button>
+                            <input type="hidden" name="answer_${questionNum}" id="voiceAnswer_${questionNum}">
+                            <div id="voiceStatus_${questionNum}" class="mt-2"></div>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'typing':
+                    html += `
+                        <div class="mb-3">
+                            <label class="form-label">Please type your detailed answer:</label>
+                            <textarea class="form-control" name="answer_${questionNum}" rows="6" 
+                                      placeholder="Type your answer here..."></textarea>
+                        </div>
+                    `;
+                    break;
+                    
+                default:
+                    html += `<div class="alert alert-warning">Unknown question type: ${question.type}</div>`;
+            }
+            
+            html += `
+                    </div>
+                </div>
+            `;
+            
+            return html;
+        }
+        
+        // Check if a question has been answered
+        function isQuestionAnswered(questionNum) {
+            const form = document.getElementById('interviewForm');
+            const formData = new FormData(form);
+            const answer = formData.get(`answer_${questionNum}`);
+            return answer && answer.trim().length > 0;
+        }
+        
+        // Update question styling based on answer status
+        function updateQuestionStyling(questionNum) {
+            const questionDiv = document.querySelector('.question');
+            if (!questionDiv) return;
+            
+            // Remove existing styling classes
+            questionDiv.classList.remove('answered', 'current-question', 'unanswered');
+            
+            // Add appropriate class
+            if (isQuestionAnswered(questionNum)) {
+                questionDiv.classList.add('answered');
+            } else {
+                questionDiv.classList.add('unanswered');
+            }
+            
+            // Always add current question styling
+            questionDiv.classList.add('current-question');
+        }
+        
+        // Display question at given index
+        function showQuestion(index) {
+            if (index < 0 || index >= questions.length) {
+                debugLog(`❌ Invalid question index: ${index}`);
+                return;
+            }
+            
+            currentQuestionIndex = index;
+            const questionNum = index + 1;
+            
+            // Render question HTML
+            const questionHTML = renderQuestion(index);
+            questionContainer.innerHTML = questionHTML;
+            
+            // Update navigation
+            updateNavigation();
+            
+            // Update progress
+            updateProgress();
+            
+            // Update styling based on answer status
+            setTimeout(() => updateQuestionStyling(questionNum), 100);
+            
+            // Add event listeners to form elements for real-time validation AND auto-save
+            setTimeout(() => {
+                // MCQ radio buttons
+                const radioButtons = document.querySelectorAll(`input[name="answer_${questionNum}"][type="radio"]`);
+                console.log(`🔧 Q${questionNum}: ${radioButtons.length} radio buttons, ${document.querySelector(`textarea[name="answer_${questionNum}"]`) ? '1' : '0'} textarea`);
+                
+                radioButtons.forEach(radio => {
+                    radio.addEventListener('change', (e) => {
+                        console.log(`🔘 MCQ Q${questionNum}: ${e.target.value}`);
+                        updateQuestionStyling(questionNum);
+                        saveAnswerToServer(questionNum, e.target.value);
+                        debugLog(`📤 Auto-saved MCQ Q${questionNum}: ${e.target.value}`);
+                    });
+                });
+                
+                // Typing questions (textarea)
+                const textInput = document.querySelector(`textarea[name="answer_${questionNum}"]`);
+                if (textInput) {
+                    let saveTimeout;
+                    textInput.addEventListener('input', (e) => {
+                        updateQuestionStyling(questionNum);
+                        clearTimeout(saveTimeout);
+                        saveTimeout = setTimeout(() => {
+                            console.log(`⌨️  Typing Q${questionNum}: ${e.target.value.length} chars`);
+                            saveAnswerToServer(questionNum, e.target.value);
+                            debugLog(`📤 Auto-saved Typing Q${questionNum}: ${e.target.value.substring(0, 50)}...`);
+                        }, 500);
+                    });
+                }
+                
+                // Voice recording button - save when recording is complete
+                const voiceButton = document.querySelector(`#voiceButton_${questionNum}`);
+                if (voiceButton) {
+                    voiceButton.addEventListener('click', () => {
+                        debugLog(`🎤 Recording started for Q${questionNum}...`);
+                    });
+                    
+                    // Monitor for when recording completes
+                    // The hidden input will be updated when recording is done
+                    const observer = new MutationObserver(() => {
+                        const voiceAnswer = document.querySelector(`#voiceAnswer_${questionNum}`);
+                        if (voiceAnswer && voiceAnswer.value) {
+                            saveAnswerToServer(questionNum, voiceAnswer.value);
+                            debugLog(`📤 Auto-saved Voice Q${questionNum}`);
+                        }
+                    });
+                    
+                    const voiceContainer = document.querySelector(`[data-question="${questionNum}"]`);
+                    if (voiceContainer) {
+                        observer.observe(voiceContainer, {
+                            subtree: true,
+                            attributes: true,
+                            characterData: false
+                        });
+                    }
+                }
+            }, 100);
+            
+            // Update debug info
+            if (debugCurrent) {
+                debugCurrent.textContent = questionNum;
+            }
+            
+            debugLog(`✅ Showing question ${questionNum} of ${questions.length}`);
+        }
+        
+        // Update navigation buttons
+        function updateNavigation() {
+            if (prevBtn) {
+                prevBtn.style.display = currentQuestionIndex > 0 ? 'inline-block' : 'none';
+            }
+            
+            if (nextBtn) {
+                nextBtn.style.display = currentQuestionIndex < questions.length - 1 ? 'inline-block' : 'none';
+            }
+            
+            if (submitBtn) {
+                submitBtn.style.display = currentQuestionIndex === questions.length - 1 ? 'inline-block' : 'none';
+            }
+        }
+        
+        // Update progress bar
+        function updateProgress() {
+            if (progressBar) {
+                const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+                progressBar.style.width = progress + '%';
+                
+                // Count answered questions
+                let answeredCount = 0;
+                for (let i = 1; i <= questions.length; i++) {
+                    if (isQuestionAnswered(i)) {
+                        answeredCount++;
+                    }
+                }
+                
+                progressBar.textContent = `Question ${currentQuestionIndex + 1} of ${questions.length} (${answeredCount} answered)`;
+            }
+        }
+        
+        // Navigation functions
+        function goToPrevious() {
+            if (currentQuestionIndex > 0) {
+                showQuestion(currentQuestionIndex - 1);
+            }
+        }
+        
+        function goToNext() {
+            if (currentQuestionIndex < questions.length - 1) {
+                showQuestion(currentQuestionIndex + 1);
+            }
+        }
+        
+        // Voice recording placeholder functions
+        function startVoiceRecording(questionNum) {
+            debugLog(`Starting voice recording for question ${questionNum}`);
+            const statusDiv = document.getElementById(`voiceStatus_${questionNum}`);
+            if (statusDiv) {
+                statusDiv.textContent = 'Recording...';
+                statusDiv.style.color = '#dc3545';
+            }
+            // Start recording using SimpleRecorder
+            if (window.globalRecorder) {
+                window.globalRecorder.startVoiceQuestion(`q${questionNum}`, `Voice answer for Q${questionNum}`)
+                    .then(resp => {
+                        if (resp.success) {
+                            statusDiv.textContent = 'Recording...';
+                        } else {
+                            statusDiv.textContent = 'Error starting recording';
+                            statusDiv.style.color = '#dc3545';
+                        }
+                    });
+            }
+            // Show stop button
+            const stopBtn = document.getElementById(`stopBtn_${questionNum}`);
+            if (stopBtn) stopBtn.style.display = '';
+        }
+        }
+        
+        function stopVoiceRecording(questionNum) {
+            debugLog(`Stopping voice recording for question ${questionNum}`);
+            const statusDiv = document.getElementById(`voiceStatus_${questionNum}`);
+            if (statusDiv) {
+                statusDiv.textContent = 'Processing...';
+                statusDiv.style.color = '#007bff';
+            }
+            // Stop recording using SimpleRecorder
+            if (window.globalRecorder) {
+                window.globalRecorder.endVoiceQuestion()
+                    .then(resp => {
+                        if (resp.success && resp.audio_url) {
+                            statusDiv.innerHTML = `<audio controls src='${resp.audio_url}'></audio> <span style='color: #28a745;'>Recorded!</span>`;
+                            // Save answer to hidden input for backend
+                            const voiceInput = document.getElementById(`voiceAnswer_${questionNum}`);
+                            if (voiceInput) voiceInput.value = resp.audio_url;
+                        } else {
+                            statusDiv.textContent = 'Error processing recording';
+                            statusDiv.style.color = '#dc3545';
+                        }
+                    });
+            }
+            // Hide stop button
+            const stopBtn = document.getElementById(`stopBtn_${questionNum}`);
+            if (stopBtn) stopBtn.style.display = 'none';
+        }
+        }
+        
+        // Timer function
+        let timeLeft = 900; // 15 minutes
+        function startTimer() {
+            const timerElement = document.getElementById('timer');
+            if (!timerElement) return;
+            
+            setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    const minutes = Math.floor(timeLeft / 60);
+                    const seconds = timeLeft % 60;
+                    timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    // Change color when time is running out
+                    if (timeLeft < 300) { // Less than 5 minutes
+                        timerElement.style.color = '#dc3545';
+                        timerElement.style.borderColor = '#dc3545';
+                        timerElement.style.backgroundColor = 'rgba(220, 53, 69, 0.1)';
+                    }
+                } else {
+                    // Time's up - warn and auto-submit
+                    alert('⏰ Time is up! Your interview will be submitted automatically.');
+                    document.getElementById('interviewForm').submit();
+                }
+            }, 1000);
+        }
+        
+        // Form validation before submission
+        function validateBeforeSubmit() {
+            console.log('🔍 Validating form before submission...');
+            
+            // Collect all answers
+            const formData = new FormData(document.getElementById('interviewForm'));
+            const answers = {};
+            let answeredCount = 0;
+            let totalQuestions = questions.length;
+            
+            // Check each question's answer
+            for (let i = 1; i <= totalQuestions; i++) {
+                const answerKey = `answer_${i}`;
+                const answer = formData.get(answerKey);
+                answers[answerKey] = answer || '';
+                
+                if (answer && answer.trim().length > 0) {
+                    answeredCount++;
+                }
+                
+                console.log(`Question ${i}: "${answer}" (${answer ? answer.length : 0} chars)`);
+            }
+            
+            console.log(`📊 Answered: ${answeredCount}/${totalQuestions} questions`);
+            
+            // Show warning if many questions are unanswered
+            if (answeredCount < totalQuestions * 0.5) { // Less than 50% answered
+                const proceed = confirm(
+                    `You have only answered ${answeredCount} out of ${totalQuestions} questions.\n\n` +
+                    `Are you sure you want to submit? This will affect your score.\n\n` +
+                    `Click "Cancel" to continue answering questions, or "OK" to submit anyway.`
+                );
+                
+                if (!proceed) {
+                    console.log('❌ User cancelled submission to continue answering');
+                    return false;
+                }
+            }
+            
+            // Log all form data for debugging
+            console.log('📝 Form data being submitted:');
+            for (let [key, value] of formData.entries()) {
+                console.log(`  ${key}: "${value}"`);
+            }
+            
+            console.log('✅ Form validation passed, submitting...');
+            return true;
+        }
+        
+        // Initialize interview
+        function initializeInterview() {
+            debugLog('Initializing interview system...');
+            
+            // Load questions
+            if (!loadQuestions()) {
+                questionContainer.innerHTML = `
+                    <div class="alert alert-danger">
+                        <h5>❌ Failed to Load Questions</h5>
+                        <p>Unable to load interview questions. Please refresh the page and try again.</p>
+                        <button onclick="location.reload()" class="btn btn-primary">Refresh Page</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Validate questions
+            if (!questions || questions.length === 0) {
+                questionContainer.innerHTML = `
+                    <div class="alert alert-warning">
+                        <h5>⚠️ No Questions Available</h5>
+                        <p>No interview questions were generated. Please check your configuration and try again.</p>
+                        <button onclick="location.reload()" class="btn btn-primary">Try Again</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Show first question
+            showQuestion(0);
+            
+            // Setup event handlers
+            if (prevBtn) prevBtn.onclick = goToPrevious;
+            if (nextBtn) nextBtn.onclick = goToNext;
+            
+            // Start timer
+            startTimer();
+            
+            debugLog(`✅ Interview initialized successfully with ${questions.length} questions`);
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            debugLog('DOM loaded, starting interview initialization...');
+            setTimeout(initializeInterview, 100); // Small delay to ensure everything is ready
+        });
+        
+        console.log('✅ Simplified interview script loaded');
+    </script>
+{% endblock %}

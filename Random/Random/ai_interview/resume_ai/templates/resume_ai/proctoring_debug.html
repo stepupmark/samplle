@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proctoring Test - Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .test-controls {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .video-container {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .logs {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 16px;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .stop-btn {
+            background-color: #f44336;
+        }
+        
+        .stop-btn:hover {
+            background-color: #da190b;
+        }
+        
+        video {
+            max-width: 100%;
+            height: auto;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        
+        canvas {
+            border: 1px solid #ccc;
+            margin: 10px;
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #4CAF50;
+            background-color: #f9f9f9;
+        }
+        
+        .log-error {
+            border-left-color: #f44336;
+            background-color: #ffebee;
+        }
+        
+        .log-warning {
+            border-left-color: #ff9800;
+            background-color: #fff8e1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Proctoring System Debug & Test</h1>
+        <p>This page helps debug the proctoring system integration with the Python recording backend.</p>
+        
+        <!-- Test Controls -->
+        <div class="test-controls">
+            <h2>🧪 Test Controls</h2>
+            <button id="init-btn" onclick="initializeProctoring()">
+                📹 Initialize Proctoring
+            </button>
+            <button id="baseline-btn" onclick="setupBaseline()" disabled>
+                🎯 Setup Baseline
+            </button>
+            <button id="start-btn" onclick="startMonitoring()" disabled>
+                ▶️ Start Monitoring
+            </button>
+            <button id="stop-btn" onclick="stopProctoring()" class="stop-btn" disabled>
+                ⏹️ Stop Proctoring
+            </button>
+            <button onclick="testFrameCapture()">
+                📸 Test Frame Capture
+            </button>
+            <button onclick="clearLogs()">
+                🗑️ Clear Logs
+            </button>
+        </div>
+        
+        <!-- Video Display -->
+        <div class="video-container">
+            <h2>📹 Camera Feed</h2>
+            <video id="video" autoplay muted playsinline style="width: 400px; height: 300px;"></video>
+            <canvas id="canvas" style="width: 200px; height: 150px;"></canvas>
+        </div>
+        
+        <!-- Debug Logs -->
+        <div class="logs">
+            <h2>📝 Debug Logs</h2>
+            <div id="log-container">
+                <div class="log-entry">Ready to start debugging...</div>
+            </div>
+        </div>
+        
+        <!-- System Status -->
+        <div style="margin-top: 20px; padding: 20px; background-color: #f0f8ff; border-radius: 8px;">
+            <h2>📊 System Status</h2>
+            <div id="system-status">
+                <p>Status will appear here...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test session ID
+        const TEST_SESSION_ID = 115;
+        
+        // Global variables
+        let video = null;
+        let canvas = null;
+        let stream = null;
+        let proctoring = null;
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            video = document.getElementById('video');
+            canvas = document.getElementById('canvas');
+            
+            log('Page loaded - ready for testing');
+            updateSystemStatus('Initialized - ready to start');
+        });
+        
+        // Logging function
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logContainer = document.getElementById('log-container');
+            
+            let className = 'log-entry';
+            if (type === 'error') className += ' log-error';
+            else if (type === 'warning') className += ' log-warning';
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = className;
+            logEntry.innerHTML = `<span style="color: #666;">[${timestamp}]</span> ${message}`;
+            
+            logContainer.insertBefore(logEntry, logContainer.firstChild);
+            console.log(`[${timestamp}] ${message}`);
+        }
+        
+        // Update system status
+        function updateSystemStatus(status) {
+            document.getElementById('system-status').innerHTML = `<p><strong>Status:</strong> ${status}</p>`;
+        }
+        
+        // Clear logs
+        function clearLogs() {
+            document.getElementById('log-container').innerHTML = '<div class="log-entry">Logs cleared...</div>';
+        }
+        
+        // Initialize proctoring system
+        async function initializeProctoring() {
+            try {
+                log('Initializing proctoring system...');
+                updateSystemStatus('Initializing camera access...');
+                
+                // Request camera access
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 640, height: 480 },
+                    audio: false
+                });
+                
+                video.srcObject = stream;
+                log('✅ Camera access granted');
+                
+                // Wait for video to be ready
+                await new Promise(resolve => {
+                    video.onloadedmetadata = resolve;
+                });
+                
+                log('✅ Video stream ready');
+                updateSystemStatus('Camera initialized - ready for baseline');
+                
+                // Enable buttons
+                document.getElementById('init-btn').disabled = true;
+                document.getElementById('baseline-btn').disabled = false;
+                
+            } catch (error) {
+                log(`❌ Failed to initialize: ${error.message}`, 'error');
+                updateSystemStatus('Initialization failed');
+            }
+        }
+        
+        // Test frame capture
+        function testFrameCapture() {
+            try {
+                log('Testing frame capture...');
+                
+                if (!video || !video.videoWidth || !video.videoHeight) {
+                    throw new Error('Video not ready');
+                }
+                
+                // Set canvas dimensions
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                // Draw frame
+                const context = canvas.getContext('2d');
+                context.drawImage(video, 0, 0);
+                
+                // Convert to base64
+                const dataURL = canvas.toDataURL('image/jpeg', 0.8);
+                
+                if (!dataURL || !dataURL.startsWith('data:image/')) {
+                    throw new Error('Invalid frame data generated');
+                }
+                
+                log(`✅ Frame captured successfully (${dataURL.length} bytes)`);
+                log(`Frame preview: ${dataURL.substring(0, 50)}...`);
+                
+            } catch (error) {
+                log(`❌ Frame capture failed: ${error.message}`, 'error');
+            }
+        }
+        
+        // Setup baseline
+        async function setupBaseline() {
+            try {
+                log('Setting up baseline...');
+                updateSystemStatus('Setting up baseline...');
+                
+                // Capture frame
+                const frameData = captureFrame();
+                if (!frameData) {
+                    throw new Error('Failed to capture baseline frame');
+                }
+                
+                log('Sending baseline frame to server...');
+                
+                // Send to server
+                const response = await fetch(`/api/proctoring/baseline/${TEST_SESSION_ID}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken()
+                    },
+                    body: JSON.stringify({
+                        frame_data: frameData
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    log('✅ Baseline setup successful');
+                    updateSystemStatus('Baseline complete - ready for monitoring');
+                    
+                    document.getElementById('baseline-btn').disabled = true;
+                    document.getElementById('start-btn').disabled = false;
+                } else {
+                    throw new Error(data.error || 'Baseline setup failed');
+                }
+                
+            } catch (error) {
+                log(`❌ Baseline setup failed: ${error.message}`, 'error');
+                updateSystemStatus('Baseline setup failed');
+            }
+        }
+        
+        // Start monitoring
+        async function startMonitoring() {
+            try {
+                log('Starting proctoring monitoring...');
+                updateSystemStatus('Starting monitoring...');
+                
+                // Start proctoring session
+                const startResponse = await fetch(`/api/proctoring/start/${TEST_SESSION_ID}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken()
+                    }
+                });
+                
+                const startData = await startResponse.json();
+                
+                if (!startResponse.ok || !startData.success) {
+                    throw new Error(startData.error || 'Failed to start proctoring');
+                }
+                
+                log('✅ Proctoring session started');
+                
+                // Start frame processing loop
+                startFrameProcessing();
+                
+                updateSystemStatus('Monitoring active');
+                
+                document.getElementById('start-btn').disabled = true;
+                document.getElementById('stop-btn').disabled = false;
+                
+            } catch (error) {
+                log(`❌ Failed to start monitoring: ${error.message}`, 'error');
+                updateSystemStatus('Failed to start monitoring');
+            }
+        }
+        
+        // Stop proctoring
+        async function stopProctoring() {
+            try {
+                log('Stopping proctoring...');
+                
+                // Stop frame processing
+                if (window.monitoringInterval) {
+                    clearInterval(window.monitoringInterval);
+                    window.monitoringInterval = null;
+                }
+                
+                // Stop proctoring session
+                const response = await fetch(`/api/proctoring/stop/${TEST_SESSION_ID}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken()
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    log('✅ Proctoring stopped successfully');
+                    updateSystemStatus('Proctoring stopped');
+                } else {
+                    log(`⚠️ Proctoring stopped with warning: ${data.error || 'Unknown error'}`, 'warning');
+                }
+                
+                // Reset buttons
+                document.getElementById('start-btn').disabled = false;
+                document.getElementById('stop-btn').disabled = true;
+                
+            } catch (error) {
+                log(`❌ Failed to stop proctoring: ${error.message}`, 'error');
+            }
+        }
+        
+        // Start frame processing loop
+        function startFrameProcessing() {
+            log('Starting frame processing loop...');
+            
+            window.monitoringInterval = setInterval(async () => {
+                await processFrame();
+            }, 3000); // Process every 3 seconds for testing
+        }
+        
+        // Process single frame
+        async function processFrame() {
+            try {
+                const frameData = captureFrame();
+                
+                if (!frameData) {
+                    log('⚠️ Skipping frame - no valid data', 'warning');
+                    return;
+                }
+                
+                log('Processing frame...');
+                
+                const response = await fetch(`/api/proctoring/process/${TEST_SESSION_ID}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken()
+                    },
+                    body: JSON.stringify({
+                        frame_data: frameData
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    log(`✅ Frame processed - Face: ${data.detection.face_detected}, Violations: ${data.violations.current.length}`);
+                    
+                    if (data.violations.current.length > 0) {
+                        log(`🚨 Violations detected: ${data.violations.current.join(', ')}`, 'warning');
+                    }
+                } else {
+                    log(`❌ Frame processing failed: ${data.error}`, 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ Error processing frame: ${error.message}`, 'error');
+            }
+        }
+        
+        // Capture frame function
+        function captureFrame() {
+            try {
+                if (!video || !video.videoWidth || !video.videoHeight) {
+                    return null;
+                }
+                
+                if (!canvas) {
+                    return null;
+                }
+                
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                const context = canvas.getContext('2d');
+                context.drawImage(video, 0, 0);
+                
+                const dataURL = canvas.toDataURL('image/jpeg', 0.8);
+                
+                if (!dataURL || !dataURL.startsWith('data:image/')) {
+                    return null;
+                }
+                
+                return dataURL;
+                
+            } catch (error) {
+                log(`Error capturing frame: ${error.message}`, 'error');
+                return null;
+            }
+        }
+        
+        // Get CSRF token
+        function getCSRFToken() {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                const [name, value] = cookie.trim().split('=');
+                if (name === 'csrftoken') {
+                    return value;
+                }
+            }
+            return '';
+        }
+    </script>
+</body>
+</html>

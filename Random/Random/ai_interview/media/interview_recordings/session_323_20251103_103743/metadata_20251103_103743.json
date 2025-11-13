@@ -1,0 +1,38 @@
+{
+  "session_id": 323,
+  "candidate_info": {
+    "name": "Candidate_323",
+    "session_id": 323,
+    "role": "Journalist",
+    "resume_id": 324
+  },
+  "start_time": "2025-11-03T10:37:43.506013",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_323_20251103_103743\\screen_capture_20251103_103743.webm",
+    "camera_feed": "media\\interview_recordings\\session_323_20251103_103743\\camera_feed_20251103_103743.webm",
+    "combined_video": "media\\interview_recordings\\session_323_20251103_103743\\interview_combined_20251103_103743.webm",
+    "microphone_audio": "media\\interview_recordings\\session_323_20251103_103743\\microphone_audio_20251103_103743.wav",
+    "screen_audio": "media\\interview_recordings\\session_323_20251103_103743\\screen_audio_20251103_103743.wav",
+    "video": "media\\interview_recordings\\session_323_20251103_103743\\interview_video_20251103_103743.webm",
+    "audio": "media\\interview_recordings\\session_323_20251103_103743\\interview_audio_20251103_103743.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

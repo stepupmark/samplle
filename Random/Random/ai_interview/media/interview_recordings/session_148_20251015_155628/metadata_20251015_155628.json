@@ -1,0 +1,38 @@
+{
+  "session_id": 148,
+  "candidate_info": {
+    "name": "Candidate_148",
+    "session_id": 148,
+    "role": "Python Developer",
+    "resume_id": 153
+  },
+  "start_time": "2025-10-15T15:56:28.299832",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_148_20251015_155628\\screen_capture_20251015_155628.webm",
+    "camera_feed": "media\\interview_recordings\\session_148_20251015_155628\\camera_feed_20251015_155628.webm",
+    "combined_video": "media\\interview_recordings\\session_148_20251015_155628\\interview_combined_20251015_155628.webm",
+    "microphone_audio": "media\\interview_recordings\\session_148_20251015_155628\\microphone_audio_20251015_155628.wav",
+    "screen_audio": "media\\interview_recordings\\session_148_20251015_155628\\screen_audio_20251015_155628.wav",
+    "video": "media\\interview_recordings\\session_148_20251015_155628\\interview_video_20251015_155628.webm",
+    "audio": "media\\interview_recordings\\session_148_20251015_155628\\interview_audio_20251015_155628.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

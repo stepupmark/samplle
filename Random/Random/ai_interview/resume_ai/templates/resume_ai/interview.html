@@ -1,0 +1,2813 @@
+{% extends 'resume_ai/base.html' %}
+
+{% block title %}Interview - AI Interview System{% endblock %}
+
+{% load static %}
+
+{% block extra_head %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .interview-card {
+        margin-top: 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        background: rgba(255,255,255,0.95);
+    }
+    .question {
+        animation: fadeInUp 0.7s;
+    }
+    .timer {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #ff5722;
+        background: rgba(255, 87, 34, 0.1);
+        padding: 8px 16px;
+        border-radius: 25px;
+        border: 2px solid #ff5722;
+    }
+    .code-question {
+        background-color: #f8f9fa;
+        border-left: 4px solid #007bff;
+        padding: 15px;
+        margin: 10px 0;
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        border-radius: 8px;
+    }
+    .form-check-label {
+        margin-left: 8px;
+    }
+    .mcq-option {
+        padding: 12px 16px;
+        margin: 8px 0;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        background-color: #fafafa;
+        transition: all 0.3s ease;
+    }
+    .mcq-option:hover {
+        background-color: #f0f8ff;
+        border-color: #007bff;
+        transform: translateX(5px);
+    }
+    .progress-indicator {
+        margin-bottom: 20px;
+    }
+    .progress-bar {
+        transition: width 0.3s ease;
+    }
+    .voice-answer-section {
+        border: 2px dashed #007bff;
+        border-radius: 12px;
+        padding: 25px;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        box-shadow: 0 2px 10px rgba(0,123,255,0.1);
+    }
+    .voice-controls button {
+        font-weight: 500;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    .voice-controls .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .voice-status-container {
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        background-color: white;
+        min-height: 60px;
+        display: flex;
+        align-items: center;
+    }
+    .recording-instructions {
+        border-left: 4px solid #ffc107;
+    }
+    .recording-pulse {
+        animation: recordingPulse 1.5s infinite;
+    }
+    @keyframes recordingPulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.6; }
+        100% { opacity: 1; }
+    }
+    .status-indicators .badge {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+        margin-bottom: 2px;
+    }
+    .status-indicators .badge i {
+        margin-right: 4px;
+    }
+    
+    @keyframes fadeInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Hide audio stream health warnings from old system */
+    .alert:has-text("Audio stream health critical"),
+    .warning:has-text("muted tracks"),
+    [class*="audio-stream"]:has-text("critical"),
+    [id*="audio-health"]:has-text("critical") {
+        display: none !important;
+    }
+    
+    /* More specific audio warning hiding */
+    div:has-text("Audio stream health critical. Attempting recovery...") {
+        display: none !important;
+    }
+    
+    /* Show main status indicators in interview area */
+    #proctoring-status-indicator .status-indicators {
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+    
+    /* Enhanced styling for status badges */
+    #proctoring-status-indicator .badge {
+        font-size: 0.8rem !important;
+        padding: 6px 12px !important;
+        border-radius: 20px !important;
+        font-weight: 500 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+        transition: all 0.3s ease !important;
+    }
+    
+    /* Individual badge colors and animations */
+    #proctoring-status-indicator .bg-success {
+        background-color: #28a745 !important;
+        animation: pulse-success 2s infinite;
+    }
+    
+    #proctoring-status-indicator .bg-info {
+        background-color: #007bff !important;
+        animation: pulse-info 2s infinite;
+    }
+    
+    #proctoring-status-indicator .bg-danger {
+        background-color: #dc3545 !important;
+        animation: pulse-danger 2s infinite;
+    }
+    
+    @keyframes pulse-success {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.8; }
+    }
+    
+    @keyframes pulse-info {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.8; }
+    }
+    
+    @keyframes pulse-danger {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.8; }
+    }
+    
+    /* Allow warnings and notifications to show */
+    .warning-message,
+    .violation-warning,
+    .object-warning,
+    div[class*="warning"],
+    div[class*="alert"],
+    div[style*="background: #f8d7da"],
+    div[style*="background: #fff3cd"] {
+        display: block !important;
+        position: fixed !important;
+        top: 100px !important;
+        right: 20px !important;
+        z-index: 10001 !important;
+        max-width: 350px !important;
+    }
+    
+    /* Ensure main content stays visible */
+    .container,
+    .card,
+    .interview-card,
+    .card-body,
+    #questionContainer {
+        display: block !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script>
+    let timeLeft = 900;
+    function startTimer() {
+        const timerElem = document.getElementById('timer');
+        setInterval(function() {
+            if (timeLeft > 0) {
+                timeLeft--;
+                let min = Math.floor(timeLeft / 60);
+                let sec = timeLeft % 60;
+                timerElem.textContent = `${min}:${sec.toString().padStart(2, '0')}`;
+                
+                // Change timer color when running out of time
+                if (timeLeft < 300) { // Less than 5 minutes
+                    timerElem.style.color = '#dc3545';
+                    timerElem.style.borderColor = '#dc3545';
+                    timerElem.style.backgroundColor = 'rgba(220, 53, 69, 0.1)';
+                }
+            } else {
+                // Stop interview recording before submitting
+                if (interviewRecorder && interviewRecorder.isRecording) {
+                    interviewRecorder.stopRecording().then(() => {
+                        document.getElementById('interviewForm').submit();
+                    }).catch(error => {
+                        console.error('Error stopping recording:', error);
+                        document.getElementById('interviewForm').submit(); // Submit anyway
+                    });
+                } else {
+                    document.getElementById('interviewForm').submit();
+                }
+            }
+        }, 1000);
+    }
+    window.onload = startTimer;
+</script>
+{% endblock %}
+
+{% block content %}
+    {% if error_message %}
+    <div class="container mt-5">
+        <div class="alert alert-danger text-center">{{ error_message }}</div>
+    </div>
+    {% endif %}
+    <!-- Loader Spinner -->
+    <div id="loader" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(255,255,255,0.7); z-index:9999; justify-content:center; align-items:center;">
+        <div class="d-flex flex-column align-items-center justify-content-center" style="height:100vh;">
+            <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="mt-3">Checking your answer...</div>
+        </div>
+    </div>
+    <script>
+    // Interview Proctoring System
+    let interviewProctoring = null;
+    
+    // UNIFIED RECORDING SYSTEM - Using SimpleRecorder only
+    // Global recording instance
+    let interviewRecorder = null;
+    window.recordingStartAttempted = false;
+    window.pendingRecordingStart = null;
+    
+    // Start interview recording with proper error handling and UI updates
+    async function startInterviewRecording() {
+        if (!interviewRecorder) {
+            console.error('❌ No interview recorder available');
+            return false;
+        }
+        
+        if (interviewRecorder.isRecording) {
+            console.log('✅ Recording already active');
+            return true;
+        }
+        
+        // Prevent multiple simultaneous attempts
+        if (window.recordingInProgress) {
+            console.log('⏳ Recording initialization already in progress, skipping...');
+            return false;
+        }
+        
+        window.recordingInProgress = true;
+        
+        try {
+            console.log('🎬 Attempting to start screen recording...');
+            
+            // Update UI to show recording is starting
+            updateRecordingUIStatus('starting');
+            
+            // Start the recording
+            await interviewRecorder.startRecording();
+            
+            console.log('✅ Screen recording started successfully!');
+            
+            // Update UI to show recording is active
+            updateRecordingUIStatus('active');
+            
+            window.recordingInProgress = false; // Clear progress flag on success
+            return true;
+            
+        } catch (error) {
+            console.error('❌ Failed to start screen recording:', error);
+            console.error('Error details:', {
+                name: error.name,
+                message: error.message,
+                stack: error.stack
+            });
+            
+            // Update UI to show recording failed
+            updateRecordingUIStatus('failed');
+            
+            // Show user-friendly error
+            showVideoRecordingError(error);
+            
+            window.recordingInProgress = false; // Clear progress flag on error
+            return false;
+        }
+    }
+
+    async function queueRecordingStart(triggerSource = 'unknown') {
+        if (window.recordingInProgress) {
+            console.log(`⏳ Recording initialization already running (trigger: ${triggerSource})`);
+            return;
+        }
+
+        if (interviewRecorder && interviewRecorder.isRecording) {
+            console.log(`✅ Recording already active (trigger: ${triggerSource})`);
+            return;
+        }
+
+        if (!interviewRecorder) {
+            window.pendingRecordingStart = triggerSource;
+            console.log(`⌛ Recorder not ready, deferring start (trigger: ${triggerSource})`);
+            return;
+        }
+
+        if (window.recordingStartAttempted) {
+            console.log(`🕒 Recording start already attempted, waiting for next user interaction (trigger: ${triggerSource})`);
+            return;
+        }
+
+        window.recordingStartAttempted = true;
+        console.log(`🎯 Queueing screen recording start (trigger: ${triggerSource})`);
+
+        const success = await startInterviewRecording();
+        if (!success) {
+            console.log(`⚠️ Screen recording start failed (trigger: ${triggerSource})`);
+            window.recordingStartAttempted = false;
+            window.pendingRecordingStart = triggerSource;
+        } else {
+            window.pendingRecordingStart = null;
+        }
+    }
+    
+    // Update recording status in the UI
+    function updateRecordingUIStatus(status) {
+        console.log('🔄 Updating recording UI status:', status);
+        
+        // Find and update recording badges/indicators
+        document.querySelectorAll('.badge').forEach(badge => {
+            if (badge.textContent && badge.textContent.toLowerCase().includes('recording')) {
+                switch (status) {
+                    case 'starting':
+                        badge.textContent = 'Recording Starting...';
+                        badge.className = 'badge bg-warning';
+                        break;
+                    case 'active':
+                        badge.textContent = 'Recording Active';
+                        badge.className = 'badge bg-success';
+                        break;
+                    case 'failed':
+                        badge.textContent = 'Recording Failed';
+                        badge.className = 'badge bg-danger';
+                        break;
+                    default:
+                        badge.textContent = 'Recording Inactive';
+                        badge.className = 'badge bg-secondary';
+                }
+            }
+        });
+        
+        // Update any recording status text
+        document.querySelectorAll('[class*="recording"], [id*="recording"]').forEach(element => {
+            if (element.textContent && element.textContent.toLowerCase().includes('recording')) {
+                const originalText = element.textContent;
+                switch (status) {
+                    case 'starting':
+                        element.textContent = originalText.replace(/Recording \w+/i, 'Recording Starting...');
+                        element.style.color = '#ffc107';
+                        break;
+                    case 'active':
+                        element.textContent = originalText.replace(/Recording \w+/i, 'Recording Active');
+                        element.style.color = '#28a745';
+                        break;
+                    case 'failed':
+                        element.textContent = originalText.replace(/Recording \w+/i, 'Recording Failed');
+                        element.style.color = '#dc3545';
+                        break;
+                }
+            }
+        });
+    }
+    
+    // Manual recording start function (can be called from console or button)
+    window.forceStartRecording = async function() {
+        console.log('🚀 Manual recording start requested...');
+        
+        // Prevent multiple attempts
+        if (window.recordingInProgress) {
+            console.log('⏳ Recording initialization already in progress, skipping manual start...');
+            return false;
+        }
+        
+        // First, check if recorder exists
+        if (!interviewRecorder) {
+            console.log('❌ No recorder found, attempting to create one...');
+            try {
+                interviewRecorder = new SimpleRecorder({{ session.id }});
+                console.log('✅ New recorder created');
+            } catch (error) {
+                console.error('❌ Failed to create recorder:', error);
+                return false;
+            }
+        }
+        
+        const success = await startInterviewRecording();
+        if (success) {
+            console.log('✅ Manual recording start successful');
+            alert('✅ Recording started successfully!');
+        } else {
+            console.log('❌ Manual recording start failed');
+            alert('❌ Recording failed to start. Check console for details.');
+        }
+    };
+    
+    // Debug function to check current state
+    window.debugRecordingState = function() {
+        console.log('🔍 Current Recording State:');
+        console.log('  - interviewRecorder exists:', !!interviewRecorder);
+        console.log('  - SimpleRecorder class available:', typeof SimpleRecorder !== 'undefined');
+        console.log('  - Session ID:', '{{ session.id }}');
+        
+        if (interviewRecorder) {
+            console.log('  - isRecording:', interviewRecorder.isRecording);
+            console.log('  - sessionId:', interviewRecorder.sessionId);
+            console.log('  - recordedChunks:', interviewRecorder.recordedChunks?.length || 0);
+        }
+        
+        // Check browser support
+        console.log('  - getUserMedia support:', !!navigator.mediaDevices?.getUserMedia);
+        console.log('  - getDisplayMedia support:', !!navigator.mediaDevices?.getDisplayMedia);
+        console.log('  - MediaRecorder support:', !!window.MediaRecorder);
+        
+        return {
+            hasRecorder: !!interviewRecorder,
+            isRecording: interviewRecorder?.isRecording || false,
+            browserSupport: {
+                getUserMedia: !!navigator.mediaDevices?.getUserMedia,
+                getDisplayMedia: !!navigator.mediaDevices?.getDisplayMedia,
+                mediaRecorder: !!window.MediaRecorder
+            }
+        };
+    };
+    
+    // Show video recording error with helpful instructions
+    function showVideoRecordingError(error) {
+        const errorContainer = document.createElement('div');
+        errorContainer.style.cssText = `
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            max-width: 400px;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 9999;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        `;
+        
+        let instructions = '';
+        if (error.message.includes('Permission denied')) {
+            instructions = `
+                <strong>🎥 Video Recording Permission Required</strong><br><br>
+                To enable video recording for this interview:<br>
+                1. Look for camera/microphone icons in your browser's address bar<br>
+                2. Click "Allow" for both camera and microphone access<br>
+                3. Click "Allow" when asked for screen sharing<br>
+                4. Refresh this page to try again<br><br>
+                <button onclick="location.reload()" style="background:#007bff;color:white;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;">
+                    🔄 Refresh & Try Again
+                </button>
+            `;
+        } else if (error.message.includes('not supported')) {
+            instructions = `
+                <strong>🎥 Browser Not Supported</strong><br><br>
+                Video recording requires a modern browser:<br>
+                • Google Chrome (recommended)<br>
+                • Mozilla Firefox<br>
+                • Microsoft Edge<br><br>
+                Please switch to a supported browser for video recording.
+            `;
+        } else {
+            instructions = `
+                <strong>🎥 Video Recording Setup Failed</strong><br><br>
+                ${error.message}<br><br>
+                The interview will continue without video recording.
+                <button onclick="this.parentElement.parentElement.remove()" style="background:#6c757d;color:white;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;margin-left:10px;">
+                    ✓ Continue
+                </button>
+            `;
+        }
+        
+        errorContainer.innerHTML = instructions;
+        document.body.appendChild(errorContainer);
+        
+        // Auto-remove after 30 seconds
+        setTimeout(() => {
+            if (errorContainer.parentNode) {
+                errorContainer.remove();
+            }
+        }, 30000);
+    }
+    
+    // Initialize interview recording system (proctoring auto-initializes separately)
+    async function initializeInterviewRecording() {
+        try {
+            console.log('🎥 Initializing interview recording system...');
+            
+            // Check for media permissions first
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error('Media devices not supported in this browser');
+            }
+            
+            // Run comprehensive microphone diagnostics first
+            const microphoneReady = await runMicrophoneDiagnostics();
+            if (!microphoneReady) {
+                console.warn('⚠️ Microphone diagnostics failed, but continuing with initialization');
+            }
+            
+            // Initialize proctoring system first (to get audio stream)
+            await initializeProctoringSystem();
+            
+            // Wait a moment for proctoring system to fully initialize
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // Initialize SimpleRecorder for comprehensive recording
+            interviewRecorder = new SimpleRecorder({{ session.id }});
+            console.log('✅ SimpleRecorder initialized successfully');
+            
+            console.log('✅ Interview recording system initialized');
+            
+        } catch (error) {
+            console.error('❌ Failed to initialize interview recording:', error);
+            console.log('📝 Interview will continue without recording');
+            
+            // Show user-friendly error with specific instructions
+            showVideoRecordingError(error);
+            
+            // Try to initialize proctoring separately even if recording fails
+            try {
+                await initializeProctoringSystem();
+            } catch (proctoringError) {
+                console.error('❌ Failed to initialize proctoring system:', proctoringError);
+                updateProctoringNotification('error');
+            }
+        }
+    }
+    
+    // Comprehensive microphone diagnostics
+    async function runMicrophoneDiagnostics() {
+        console.log('🔍 Running microphone diagnostics...');
+        
+        try {
+            // Step 1: Check browser support
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error('Browser does not support WebRTC audio APIs');
+            }
+            
+            // Step 2: Check for available audio devices
+            if (navigator.mediaDevices.enumerateDevices) {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const audioInputs = devices.filter(device => device.kind === 'audioinput');
+                console.log(`🎤 Found ${audioInputs.length} audio input device(s)`);
+                
+                if (audioInputs.length === 0) {
+                    throw new Error('No microphone devices detected');
+                }
+            }
+            
+            // Step 3: Test microphone access
+            const testStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                    sampleRate: 44100
+                }
+            });
+            
+            // Step 4: Verify audio tracks
+            const audioTracks = testStream.getAudioTracks();
+            console.log(`🎤 Got ${audioTracks.length} audio track(s)`);
+            
+            let workingTracks = 0;
+            audioTracks.forEach((track, index) => {
+                console.log(`🎤 Track ${index}: ${track.label}, enabled: ${track.enabled}, state: ${track.readyState}, muted: ${track.muted}`);
+                
+                if (track.readyState === 'live' && track.enabled) {
+                    workingTracks++;
+                }
+            });
+            
+            if (workingTracks === 0) {
+                throw new Error('No working audio tracks found');
+            }
+            
+            // Step 5: Test audio data reception
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioContext.state === 'suspended') {
+                await audioContext.resume();
+            }
+            
+            const analyser = audioContext.createAnalyser();
+            const source = audioContext.createMediaStreamSource(testStream);
+            source.connect(analyser);
+            
+            // Quick audio level test
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+            
+            const sum = dataArray.reduce((a, b) => a + b, 0);
+            console.log(`🎤 Audio data test - Sum: ${sum}, Average: ${(sum / bufferLength).toFixed(2)}`);
+            
+            // Cleanup
+            testStream.getTracks().forEach(track => track.stop());
+            await audioContext.close();
+            
+            console.log('✅ Microphone diagnostics passed');
+            return true;
+            
+        } catch (error) {
+            console.error('❌ Microphone diagnostics failed:', error);
+            return false;
+        }
+    }
+    
+    // Show user-friendly troubleshooting message
+    function showAudioTroubleshootingMessage(error) {
+        const troubleshootingDiv = document.createElement('div');
+        troubleshootingDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #ff6b6b, #ffa500);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10000;
+            max-width: 400px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        `;
+        
+        let errorMessage = 'Unknown audio error';
+        let solution = 'Please check your audio settings.';
+        
+        if (error.name === 'NotAllowedError') {
+            errorMessage = 'Microphone permission denied';
+            solution = 'Please click the microphone icon in your browser\'s address bar and allow access.';
+        } else if (error.name === 'NotFoundError') {
+            errorMessage = 'No microphone found';
+            solution = 'Please connect a microphone and refresh the page.';
+        } else if (error.name === 'NotReadableError') {
+            errorMessage = 'Microphone is busy';
+            solution = 'Please close other applications using your microphone (Zoom, Skype, etc.).';
+        } else if (error.message.includes('not supported')) {
+            errorMessage = 'Browser not supported';
+            solution = 'Please use Chrome, Firefox, or Edge with up-to-date WebRTC support.';
+        }
+        
+        troubleshootingDiv.innerHTML = `
+            <div style="font-weight: bold; margin-bottom: 10px; font-size: 16px;">
+                🎤 Audio Setup Issue
+            </div>
+            <div style="margin-bottom: 10px;">
+                <strong>Problem:</strong> ${errorMessage}
+            </div>
+            <div style="margin-bottom: 15px;">
+                <strong>Solution:</strong> ${solution}
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="location.reload()" style="
+                    background: rgba(255,255,255,0.2);
+                    border: 1px solid rgba(255,255,255,0.3);
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 5px;
+                    cursor: pointer;
+                    font-size: 14px;
+                ">🔄 Retry</button>
+                <button onclick="window.open('/comprehensive_audio_diagnostic.html', '_blank')" style="
+                    background: rgba(255,255,255,0.2);
+                    border: 1px solid rgba(255,255,255,0.3);
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 5px;
+                    cursor: pointer;
+                    font-size: 14px;
+                ">🔍 Diagnose</button>
+                <button onclick="this.parentElement.parentElement.remove()" style="
+                    background: rgba(255,255,255,0.2);
+                    border: 1px solid rgba(255,255,255,0.3);
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 5px;
+                    cursor: pointer;
+                    font-size: 14px;
+                ">✕ Close</button>
+            </div>
+        `;
+        
+        document.body.appendChild(troubleshootingDiv);
+        
+        // Auto-remove after 30 seconds
+        setTimeout(() => {
+            if (troubleshootingDiv.parentElement) {
+                troubleshootingDiv.remove();
+            }
+        }, 30000);
+    }
+    
+    // Initialize original proctoring system
+    async function initializeProctoringSystem() {
+        try {
+            console.log('📹 Initializing proctoring systems...');
+            
+            // Initialize the original InterviewProctoring class with AUDIO ENABLED
+            console.log('� Starting Original Proctoring System with Audio Detection...');
+            window.interviewProctoring = new InterviewProctoring({{ session.id }}, {
+                // ENABLE audio features in original system
+                audioDetectionEnabled: true,
+                audioMonitoringEnabled: true,
+                max_audio_warnings_before_termination: 10,
+                audio_detection_sensitivity: 0.1, // Lower threshold for testing - detect more audio activity
+                voiceWarningThreshold: 10,
+                
+                // Video monitoring
+                face_detection_enabled: true,
+                eye_tracking_enabled: true,
+                max_violations_before_termination: 20,
+                
+                // Enable recovery features to fix audio issues
+                audioHealthCheckEnabled: true, // Enable health checks to monitor audio
+                audioStreamHealthMonitoring: true, // Enable stream health monitoring
+                autoRecoveryEnabled: true, // Enable auto-recovery to fix audio issues
+                suppressAudioWarnings: false, // Allow important audio warnings
+                
+                // Audio track handling
+                preventAudioMuting: true, // Prevent tracks from being muted
+                forceAudioUnmute: true, // Force unmute audio tracks
+                audioTrackRecovery: true // Enable audio track recovery
+            });
+            
+            // Wait for system to stabilize before starting monitoring
+            setTimeout(() => {
+                console.log('✅ Proctoring system initialized with controlled audio monitoring');
+                updateProctoringNotification('active');
+                
+                // Start clean audio monitoring after delay
+                if (window.interviewProctoring && window.interviewProctoring.settings.audioDetectionEnabled) {
+                    console.log('🎤 Starting optimized audio monitoring...');
+                    // The system will auto-initialize audio monitoring
+                }
+                
+                // Add test functions for debugging
+                window.testAudioDetection = function() {
+                    console.log('🧪 Testing audio detection system...');
+                    if (window.interviewProctoring && window.interviewProctoring.settings.audioDetectionEnabled) {
+                        console.log('✅ Audio detection is enabled');
+                        console.log('🎤 Current audio analyzer:', window.interviewProctoring.audioAnalyser ? 'Active' : 'Not initialized');
+                        
+                        // Test the detection manually
+                        if (window.interviewProctoring.detectBackgroundVoice) {
+                            const testResult = window.interviewProctoring.detectBackgroundVoice(0.3);
+                            console.log('🧪 Manual detection test result:', testResult);
+                        }
+                        
+                        // Force an audio violation for testing
+                        console.log('🚨 Triggering test audio violation...');
+                        window.interviewProctoring.handleBackgroundVoiceViolation();
+                    } else {
+                        console.log('❌ Audio detection is not enabled');
+                    }
+                };
+                
+                // Add function to disable face detection if it causes issues
+                window.disableFaceDetection = function() {
+                    console.log('🚫 Disabling face detection to prevent freezing...');
+                    if (window.interviewProctoring) {
+                        clearInterval(window.interviewProctoring.detectionTimer);
+                        window.interviewProctoring.settings.face_detection_enabled = false;
+                        console.log('✅ Face detection disabled');
+                        alert('Face detection disabled to prevent system freeze. Audio monitoring will continue.');
+                    }
+                };
+                
+                // Add function to test video recording
+                window.testVideoRecording = function() {
+                    console.log('🎬 Testing video recording system...');
+                    if (interviewRecorder) {
+                        console.log('✅ Video recorder found');
+                        console.log('📹 Recording state:', interviewRecorder.isRecording ? 'Active' : 'Inactive');
+                        console.log('📦 Recorded chunks:', interviewRecorder.recordedChunks.length);
+                        
+                        if (interviewRecorder.mediaRecorder) {
+                            console.log('🎙️ MediaRecorder state:', interviewRecorder.mediaRecorder.state);
+                        } else {
+                            console.log('❌ No MediaRecorder initialized');
+                        }
+                        
+                        // Test stream status
+                        if (interviewRecorder.screenStream) {
+                            console.log('📺 Screen stream tracks:', interviewRecorder.screenStream.getTracks().length);
+                            const videoTracks = interviewRecorder.screenStream.getVideoTracks();
+                            videoTracks.forEach((track, i) => {
+                                console.log(`📹 Screen video track ${i}:`, track.label, track.readyState);
+                            });
+                        } else {
+                            console.log('❌ No screen stream found');
+                        }
+                        
+                        if (interviewRecorder.cameraStream) {
+                            console.log('📷 Camera stream tracks:', interviewRecorder.cameraStream.getTracks().length);
+                        } else {
+                            console.log('❌ No camera stream found');
+                        }
+                        
+                        // Test canvas
+                        if (interviewRecorder.canvas) {
+                            console.log('🎨 Canvas:', interviewRecorder.canvas.width + 'x' + interviewRecorder.canvas.height);
+                            const stream = interviewRecorder.canvas.captureStream(1);
+                            console.log('🎨 Canvas stream test:', stream.getTracks().length, 'tracks');
+                        } else {
+                            console.log('❌ No canvas found');
+                        }
+                    } else {
+                        console.log('❌ No video recorder found');
+                    }
+                };
+                
+                // Add screen capture test function
+                window.testScreenCapture = async function() {
+                    console.log('🖥️ Testing screen capture...');
+                    try {
+                        if (!navigator.mediaDevices.getDisplayMedia) {
+                            throw new Error('Screen sharing not supported');
+                        }
+                        
+                        const stream = await navigator.mediaDevices.getDisplayMedia({
+                            video: { width: { ideal: 1920 }, height: { ideal: 1080 } }
+                        });
+                        
+                        console.log('✅ Screen capture test successful');
+                        console.log('📺 Stream tracks:', stream.getTracks().length);
+                        
+                        // Clean up test stream
+                        stream.getTracks().forEach(track => track.stop());
+                        
+                    } catch (error) {
+                        console.error('❌ Screen capture test failed:', error);
+                    }
+                };
+                
+                // Auto-test after 10 seconds
+                setTimeout(() => {
+                    console.log('🔍 Auto-testing audio system...');
+                    if (window.testAudioDetection) {
+                        window.testAudioDetection();
+                    }
+                }, 10000);
+            }, 2000); // 2 second delay for clean startup
+            
+        } catch (error) {
+            console.error('❌ Failed to initialize proctoring system:', error);
+            updateProctoringNotification('error');
+            throw error;
+        }
+    }
+    
+
+    
+    // Simple recording status - just log to console for clean interface
+    function showRecordingStatus(message, type = 'success') {
+        console.log(`Recording (${type}): ${message}`);
+    }
+    
+    function updateRecordingStatusPanel(status = 'active') {
+        console.log(`Recording status: ${status}`);
+    }
+    
+    // Update proctoring notification status
+    function updateProctoringNotification(status) {
+        const indicator = document.getElementById('proctoring-status-indicator');
+        if (!indicator) return;
+        
+        // Clear existing content first
+        indicator.innerHTML = '';
+        
+        // Create status indicators container
+        const statusContainer = document.createElement('div');
+        statusContainer.className = 'status-indicators d-flex flex-wrap gap-1';
+        
+        if (status === 'active') {
+            statusContainer.innerHTML = `
+                <span class="badge bg-success">
+                    <i class="fas fa-eye"></i> Video Monitoring
+                </span>
+                <span class="badge bg-info">
+                    <i class="fas fa-microphone"></i> Enhanced Audio Active
+                </span>
+                <span class="badge bg-danger">
+                    <i class="fas fa-video"></i> Recording Started
+                </span>
+            `;
+        } else if (status === 'inactive') {
+            statusContainer.innerHTML = `
+                <span class="badge bg-secondary">
+                    <i class="fas fa-pause"></i> Monitoring Inactive
+                </span>
+            `;
+        } else if (status === 'error') {
+            statusContainer.innerHTML = `
+                <span class="badge bg-warning">
+                    <i class="fas fa-exclamation-triangle"></i> System Error
+                </span>
+            `;
+        }
+        
+        indicator.appendChild(statusContainer);
+        
+        // Hide any duplicate audio indicators from original proctoring system
+        cleanupDuplicateAudioIndicators();
+    }
+    
+    // Clean up duplicate audio monitoring indicators
+    function cleanupDuplicateAudioIndicators() {
+        // Remove audio stream health warnings
+        document.querySelectorAll('[class*="audio-stream"], [id*="audio-health"]').forEach(el => {
+            if (el.textContent && el.textContent.includes('Audio stream health critical')) {
+                el.style.display = 'none';
+            }
+        });
+        
+        // Hide duplicate audio monitoring badges in proctoring container
+        const proctoringContainer = document.getElementById('proctoring-container');
+        if (proctoringContainer) {
+            const audioElements = proctoringContainer.querySelectorAll('[id*="audio-status"], [class*="audio"]');
+            audioElements.forEach(el => {
+                if (el.textContent && (el.textContent.includes('Audio Monitoring') || el.textContent.includes('audio'))) {
+                    el.style.display = 'none';
+                }
+            });
+        }
+        
+        console.log('🧹 Cleaned up duplicate audio indicators');
+    }
+    
+    // Test function to check all systems
+    window.testAllSystems = function() {
+        console.log('🔍 === TESTING ALL INTERVIEW SYSTEMS ===');
+        
+        // Test 1: Questions loaded
+        console.log('📋 Questions loaded:', questions ? questions.length : 'None');
+        
+        // Test 2: Enhanced Audio Monitoring
+        console.log('🎤 Enhanced Audio Monitor:', window.enhancedAudioMonitor ? 'Active' : 'Not found');
+        if (window.enhancedAudioMonitor) {
+            const status = window.enhancedAudioMonitor.getStatus();
+            console.log('   - System active:', status.isActive);
+            console.log('   - Monitoring active:', status.isMonitoring);
+            console.log('   - Voice warnings:', `${status.voiceWarningCount}/${status.maxWarnings}`);
+            console.log('   - Current audio level:', `${(status.currentAudioLevel * 100).toFixed(1)}%`);
+            console.log('   - Average audio level:', `${(status.averageAudioLevel * 100).toFixed(1)}%`);
+            console.log('   - Baseline noise level:', `${(status.baselineNoiseLevel * 100).toFixed(1)}%`);
+        }
+        
+        // Test 3: Proctoring system
+        console.log('📹 Video Proctoring system:', window.interviewProctoring ? 'Active' : 'Not found');
+        if (window.interviewProctoring) {
+            console.log('   - System active:', window.interviewProctoring.isActive);
+            console.log('   - Session ID:', window.interviewProctoring.sessionId);
+            console.log('   - Violation count:', window.interviewProctoring.violationCount || 0);
+        }
+        
+        // Test 4: Recording system
+        console.log('🎥 Recording system:', interviewRecorder ? 'Available' : 'Not found');
+        if (interviewRecorder) {
+            console.log('   - Recording state:', interviewRecorder.isRecording);
+        }
+        
+        // Test 5: Media APIs
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            console.log('📷 Media APIs: Available');
+        } else {
+            console.error('❌ Media APIs: Not available');
+        }
+        
+        console.log('🔍 === END SYSTEM TEST ===');
+        
+        const enhancedAudioStatus = window.enhancedAudioMonitor ? window.enhancedAudioMonitor.getStatus() : null;
+        
+        return {
+            questions: questions ? questions.length : 0,
+            enhancedAudio: !!window.enhancedAudioMonitor,
+            enhancedAudioStatus: enhancedAudioStatus,
+            proctoring: !!window.interviewProctoring,
+            recording: !!interviewRecorder,
+            mediaAPI: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+        };
+    };
+    
+    // Comprehensive proctoring debug function
+    window.debugProctoring = async function() {
+        console.log('🔍 === PROCTORING DEBUG ===');
+        
+        if (!window.interviewProctoring) {
+            console.error('❌ No proctoring system found');
+            return;
+        }
+        
+        const p = window.interviewProctoring;
+        console.log('📊 Proctoring Status:');
+        console.log('   - Active:', p.isActive);
+        console.log('   - Session ID:', p.sessionId);
+        console.log('   - Video Element:', !!p.videoElement);
+        console.log('   - Canvas Element:', !!p.canvasElement);
+        console.log('   - Stream:', !!p.stream);
+        console.log('   - Violation Count:', p.violationCount || 0);
+        console.log('   - Voice Warning Count:', p.voiceWarningCount || 0);
+        
+        if (p.videoElement) {
+            console.log('📹 Video Details:');
+            console.log('   - Width:', p.videoElement.videoWidth);
+            console.log('   - Height:', p.videoElement.videoHeight);
+            console.log('   - Ready State:', p.videoElement.readyState);
+            console.log('   - Paused:', p.videoElement.paused);
+        }
+        
+        if (p.stream) {
+            console.log('🎥 Stream Details:');
+            const tracks = p.stream.getTracks();
+            console.log('   - Track count:', tracks.length);
+            tracks.forEach((track, i) => {
+                console.log(`   - Track ${i + 1}: ${track.kind} - ${track.readyState} - ${track.enabled ? 'enabled' : 'disabled'}`);
+            });
+        }
+        
+        // Test frame capture if available
+        console.log('🧪 Testing frame capture...');
+        try {
+            if (typeof p.captureFrame === 'function') {
+                const frame = p.captureFrame();
+                if (frame) {
+                    console.log('✅ Frame capture successful:', frame.substring(0, 50) + '...');
+                } else {
+                    console.error('❌ Frame capture returned null');
+                }
+            } else {
+                console.log('⚠️ Frame capture function not available');
+            }
+        } catch (error) {
+            console.error('❌ Frame capture error:', error.message);
+        }
+        
+        console.log('🔍 === END PROCTORING DEBUG ===');
+    };
+    
+    // Quick fix function for common issues
+    window.fixProctoring = async function() {
+        console.log('🔧 Attempting to fix proctoring system...');
+        
+        try {
+            // Stop existing system
+            if (window.interviewProctoring) {
+                window.interviewProctoring.stop();
+                window.interviewProctoring = null;
+            }
+            
+            // Wait a moment
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Reinitialize
+            await initializeProctoringSystem();
+            
+            console.log('✅ Proctoring system reinitialized');
+            
+        } catch (error) {
+            console.error('❌ Failed to fix proctoring system:', error);
+        }
+    };
+    window.testRecordingStatus = function() {
+        console.log('🔍 === INTERVIEW RECORDING STATUS CHECK ===');
+        
+        if (interviewRecorder) {
+            console.log('✅ Interview recorder instance found');
+            console.log('📊 Recording state:', interviewRecorder.isRecording ? 'Active' : 'Inactive');
+            console.log('📦 Recorded chunks:', interviewRecorder.recordedChunks.length);
+            
+            if (interviewRecorder.combinedStream) {
+                const tracks = interviewRecorder.combinedStream.getTracks();
+                console.log(`🎯 Combined stream: ${tracks.length} tracks`);
+                tracks.forEach((track, i) => {
+                    console.log(`  Track ${i + 1}: ${track.kind} - ${track.readyState}`);
+                });
+            }
+            
+            alert(`Interview Recording Status:\n\n` +
+                  `State: ${interviewRecorder.isRecording ? 'Recording' : 'Stopped'}\n` +
+                  `Chunks: ${interviewRecorder.recordedChunks.length}\n` +
+                  `Session: ${interviewRecorder.sessionId}`);
+        } else {
+            console.log('❌ No interview recorder found');
+            alert('No interview recorder initialized');
+        }
+        
+        console.log('🔍 === END STATUS CHECK ===');
+    };
+    </script>
+    <div class="container" data-session-id="{{ session.id }}">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card interview-card animate__animated animate__fadeInUp">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h2>Interview for {{ session.role }}</h2>
+                                <small class="text-info">Step 3 of 4: Answer the interview questions</small>
+                                {% if questions %}
+                                    <br><small class="text-muted">{{ questions|length }} Questions Total</small>
+                                {% endif %}
+                                <div id="proctoring-status-indicator" class="mt-2">
+                                    <div class="status-indicators">
+                                        <span class="badge bg-success me-2">
+                                            <i class="fas fa-eye"></i> Monitoring Active
+                                        </span>
+                                        <span class="badge bg-info me-2">
+                                            <i class="fas fa-microphone"></i> Audio Monitoring
+                                        </span>
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-video"></i> Recording started
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="timer" id="timer">15:00</div>
+                        </div>
+                        
+                        <!-- Progress Bar -->
+                        <div class="progress-indicator">
+                            <div class="progress">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: 0%">
+                                    Question 1 of {{ questions|length }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <form method="post" id="interviewForm" action="{% url 'start_interview' %}">
+                            {% csrf_token %}
+                            <div id="questionContainer">
+                                <!-- Questions will be loaded here by JavaScript -->
+                                <div id="question-loading-error" style="display:none; background: #f8d7da; padding: 15px; border: 1px solid #f5c6cb; border-radius: 5px; margin: 10px 0; color: #721c24;">
+                                    <strong>⚠️ Question Loading Issue</strong>
+                                    <p>Unable to load interview questions. Please refresh the page or contact support.</p>
+                                </div>
+                                
+                                <!-- Debug information display -->
+                                <div id="js-debug-info" style="background: #f8f9fa; padding: 10px; margin: 10px 0; font-family: monospace; font-size: 12px; border: 1px solid #dee2e6; border-radius: 4px;">
+                                    🔧 JavaScript Debug Info:<br>
+                                </div>
+                            </div>
+
+                            <!-- Render questions as JSON for JS -->
+                            {{ questions|json_script:"questions-data" }}
+                            
+                            <!-- Debug: Show raw question data -->
+                            {% if questions %}
+                                <div style="display:none;" id="debug-questions-count">{{ questions|length }}</div>
+                                <div style="display:none;" id="debug-questions-json">{{ questions_json }}</div>
+                            {% else %}
+                                <div style="display:none;" id="debug-no-questions">NO_QUESTIONS_FROM_BACKEND</div>
+                            {% endif %}
+                            
+                            <div class="d-flex justify-content-between mt-4">
+                                <button type="button" class="btn btn-secondary" id="prevBtn" style="display:none;">Previous</button>
+                                <button type="button" class="btn btn-primary" id="nextBtn">Next</button>
+                                <button type="submit" class="btn btn-success" id="submitBtn" style="display:none;" onclick="console.log('🔥 Submit button clicked!');">Submit Interview</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    /**
+     * COMPLETE FRONTEND REWRITE - Matches Backend Logic Perfectly
+     * Backend generates questions successfully - Frontend displays them
+     */
+    
+    // Global Variables
+    let questions = [];
+    let currentQuestionIndex = 0;
+    
+    // DOM Elements
+    const container = document.getElementById('questionContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn'); 
+    const submitBtn = document.getElementById('submitBtn');
+    
+    // Debug and Logging
+    function log(message) {
+        console.log('🎯 INTERVIEW:', message);
+        
+        // Update debug display if exists
+        const debugDiv = document.getElementById('js-debug-info');
+        if (debugDiv) {
+            debugDiv.innerHTML += new Date().toLocaleTimeString() + ' - ' + message + '<br>';
+        }
+    }
+    
+    // Question Loading - Direct from Django Backend
+    function loadQuestionsFromBackend() {
+        log('Loading questions from Django backend...');
+        
+        try {
+            // Method 1: Try JSON script (Django's json_script filter)
+            const questionsElement = document.getElementById('questions-data');
+            if (questionsElement) {
+                const jsonData = questionsElement.textContent.trim();
+                if (jsonData) {
+                    questions = JSON.parse(jsonData);
+                    log(`✅ Loaded ${questions.length} questions via json_script`);
+                    return true;
+                }
+            }
+            
+            // Method 2: Direct JSON from Django template
+            const directQuestions = {{ questions_json|safe }};
+            if (directQuestions && Array.isArray(directQuestions) && directQuestions.length > 0) {
+                questions = directQuestions;
+                log(`✅ Loaded ${questions.length} questions via direct JSON`);
+                console.log('✅ Questions loaded successfully:', questions.length, 'questions');
+                console.log('First question:', questions[0]);
+                return true;
+            }
+            
+            log('❌ No questions found from backend');
+            console.error('❌ Backend questions check failed:', {
+                questionsElement: !!questionsElement,
+                directQuestions: directQuestions,
+                isArray: Array.isArray(directQuestions),
+                length: directQuestions ? directQuestions.length : 'N/A'
+            });
+            return false;
+            
+        } catch (error) {
+            log('❌ Error loading questions: ' + error.message);
+            console.error('Question loading error:', error);
+            return false;
+        }
+    }
+    
+    // Question Display Logic
+    function renderQuestion(questionIndex) {
+        if (!questions[questionIndex]) {
+            log(`❌ Question ${questionIndex + 1} not found`);
+            return '';
+        }
+        
+        const q = questions[questionIndex];
+        const questionNum = questionIndex + 1;
+        
+        let html = `
+            <div class="question-wrapper" id="question_${questionIndex}" style="display: block;">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5>Question ${questionNum} of ${questions.length}</h5>
+                            <span class="badge bg-info">${q.type.toUpperCase()}</span>
+                        </div>
+                        <div id="save-status-${questionNum}" class="save-status" style="font-size:12px; color:#28a745;"></div>
+                    </div>
+                    <div class="card-body">
+                        <p class="question-text"><strong>${q.question}</strong></p>
+                        <div class="answer-section">
+        `;
+        
+        // Render answer input based on question type
+        switch (q.type) {
+            case 'mcq':
+            case 'mcq_pseudocode':
+                if (q.options && Array.isArray(q.options)) {
+                    q.options.forEach((option, i) => {
+                        html += `
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" 
+                                       name="answer_${questionNum}" value="${option}" 
+                                       id="q${questionNum}_opt${i}">
+                                <label class="form-check-label" for="q${questionNum}_opt${i}">
+                                    ${option}
+                                </label>
+                            </div>
+                        `;
+                    });
+                } else {
+                    html += '<p class="text-warning">No options provided for this question.</p>';
+                }
+                break;
+                
+            case 'voice':
+                html += `
+                    <div class="voice-answer-section">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-microphone-alt text-primary me-2" style="font-size: 1.5rem;"></i>
+                            <div>
+                                <h6 class="mb-0 text-primary">Voice Question</h6>
+                                <small class="text-muted">Please answer verbally by recording your response</small>
+                            </div>
+                        </div>
+                        
+                        <div class="voice-controls d-flex gap-2 mb-3">
+                            <button type="button" class="btn btn-success btn-lg" onclick="startVoiceRecording(${questionNum})" id="start-btn-${questionNum}">
+                                <i class="fas fa-play me-1"></i>
+                                Start Recording
+                            </button>
+                            <button type="button" class="btn btn-danger btn-lg" onclick="stopVoiceRecording(${questionNum})" id="stop-btn-${questionNum}" style="display:none;">
+                                <i class="fas fa-stop me-1"></i>
+                                Stop Recording  
+                            </button>
+                            <button type="button" class="btn btn-info" onclick="testAudioSystem()" title="Test your microphone">
+                                <i class="fas fa-volume-up me-1"></i>
+                                Test Audio
+                            </button>
+                        </div>
+                        
+                        <!-- Status Display -->
+                        <div id="voice_status_${questionNum}" class="voice-status-container mb-3">
+                            <div class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Ready to record. Click "Start Recording" when you're ready to answer.
+                            </div>
+                        </div>
+                        
+                        <!-- Recording Instructions -->
+                        <div class="recording-instructions bg-light p-3 rounded mb-3">
+                            <h6 class="text-dark mb-2">
+                                <i class="fas fa-lightbulb me-1 text-warning"></i>
+                                Recording Tips:
+                            </h6>
+                            <ul class="mb-0 small text-muted">
+                                <li>Speak clearly and at a normal pace</li>
+                                <li>Ensure your microphone is not muted</li>
+                                <li>Try to minimize background noise</li>
+                                <li>You can re-record if needed</li>
+                            </ul>
+                        </div>
+                        
+                        <input type="hidden" name="answer_${questionNum}" id="voice_answer_${questionNum}">
+                    </div>
+                `;
+                break;
+                
+            case 'typing':
+                html += `
+                    <textarea class="form-control" name="answer_${questionNum}" 
+                              placeholder="Type your detailed answer here..." 
+                              rows="6"></textarea>
+                `;
+                break;
+                
+            case 'coding':
+                if (q.options && Array.isArray(q.options)) {
+                    q.options.forEach((option, i) => {
+                        html += `
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" 
+                                       name="answer_${questionNum}" value="${option}" 
+                                       id="q${questionNum}_code${i}">
+                                <label class="form-check-label code-option" for="q${questionNum}_code${i}">
+                                    <code>${option}</code>
+                                </label>
+                            </div>
+                        `;
+                    });
+                } else {
+                    html += '<p class="text-warning">No code options provided.</p>';
+                }
+                break;
+                
+            default:
+                html += `<p class="text-warning">Unknown question type: ${q.type}</p>`;
+        }
+        
+        html += `
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        return html;
+    }
+    
+    // Display Current Question
+    function showQuestion(index) {
+        if (index < 0 || index >= questions.length) {
+            log(`❌ Invalid question index: ${index}`);
+            return;
+        }
+        
+        currentQuestionIndex = index;
+        
+        // Clear container and show current question
+        const questionHTML = renderQuestion(index);
+        container.innerHTML = questionHTML;
+        
+        // Update navigation buttons
+        updateNavigationButtons();
+        
+        // Re-assign event handlers to ensure they're connected
+        reassignNavigationHandlers();
+        
+        // Update progress bar
+        updateProgressBar();
+        
+        // Start screen recording if not already started (but only once per session)
+        if (!interviewRecorder || !interviewRecorder.isRecording) {
+            queueRecordingStart('show-question');
+        } else {
+            console.log('✅ Screen recording already active');
+        }
+        
+        log(`✅ Showing question ${index + 1}/${questions.length}`);
+    }
+    
+    // Navigation Functions
+    function updateNavigationButtons() {
+        if (prevBtn) {
+            prevBtn.style.display = currentQuestionIndex > 0 ? 'inline-block' : 'none';
+        }
+        
+        if (nextBtn) {
+            nextBtn.style.display = currentQuestionIndex < questions.length - 1 ? 'inline-block' : 'none';
+        }
+        
+        if (submitBtn) {
+            submitBtn.style.display = currentQuestionIndex === questions.length - 1 ? 'inline-block' : 'none';
+        }
+    }
+    
+    // Re-assign navigation event handlers to ensure they're connected
+    function reassignNavigationHandlers() {
+        const currentPrevBtn = document.getElementById('prevBtn');
+        const currentNextBtn = document.getElementById('nextBtn');
+        
+        if (currentPrevBtn) {
+            currentPrevBtn.onclick = function() {
+                console.log('🔙 Previous button clicked');
+                goToPrevious();
+            };
+        }
+        
+        if (currentNextBtn) {
+            currentNextBtn.onclick = function() {
+                console.log('🔜 Next button clicked');
+                goToNext();
+            };
+        }
+        
+        // Debug: Log button states
+        console.log('🔧 Navigation handlers reassigned:');
+        console.log('  - Previous button:', !!currentPrevBtn, currentPrevBtn?.style.display);
+        console.log('  - Next button:', !!currentNextBtn, currentNextBtn?.style.display);
+        console.log('  - Current question:', currentQuestionIndex + 1, 'of', questions.length);
+    }
+    
+    function updateProgressBar() {
+        const progressBar = document.querySelector('.progress-bar');
+        if (progressBar) {
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            progressBar.style.width = progress + '%';
+            progressBar.textContent = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+        }
+    }
+    
+    // Navigation Event Handlers
+    function goToPrevious() {
+        if (currentQuestionIndex > 0) {
+            showQuestion(currentQuestionIndex - 1);
+        }
+    }
+    
+    function goToNext() {
+        console.log('🔜 goToNext() called - Current question:', currentQuestionIndex + 1, 'of', questions.length);
+        
+        // Save current answer before moving to next question
+        try {
+            saveCurrentAnswer();
+            console.log('✅ Current answer saved');
+        } catch (error) {
+            console.error('❌ Error saving current answer:', error);
+        }
+        
+        if (currentQuestionIndex < questions.length - 1) {
+            console.log('✅ Moving to next question:', currentQuestionIndex + 2);
+            showQuestion(currentQuestionIndex + 1);
+        } else {
+            console.log('⚠️ Already at last question, cannot go to next');
+        }
+    }
+    
+    function goToPrevious() {
+        console.log('🔙 goToPrevious() called - Current question:', currentQuestionIndex + 1, 'of', questions.length);
+        
+        // Save current answer before moving to previous question
+        try {
+            saveCurrentAnswer();
+            console.log('✅ Current answer saved');
+        } catch (error) {
+            console.error('❌ Error saving current answer:', error);
+        }
+        
+        if (currentQuestionIndex > 0) {
+            console.log('✅ Moving to previous question:', currentQuestionIndex);
+            showQuestion(currentQuestionIndex - 1);
+        } else {
+            console.log('⚠️ Already at first question, cannot go to previous');
+        }
+    }
+    
+    // Save the current answer to the form and potentially to the server
+    function saveCurrentAnswer() {
+        const questionNum = currentQuestionIndex + 1;
+        const answerField = document.querySelector(`[name="answer_${questionNum}"]`);
+        
+        if (answerField) {
+            let answerValue = '';
+            
+            // Handle different input types
+            if (answerField.type === 'radio') {
+                const selectedRadio = document.querySelector(`[name="answer_${questionNum}"]:checked`);
+                answerValue = selectedRadio ? selectedRadio.value : '';
+            } else if (answerField.tagName === 'TEXTAREA') {
+                answerValue = answerField.value;
+            } else {
+                answerValue = answerField.value;
+            }
+            
+            if (answerValue.trim()) {
+                // Save to real-time answer storage for backup
+                saveAnswerRealTime(questionNum, answerValue);
+                log(`💾 Saved answer for Q${questionNum}: ${answerValue.substring(0, 50)}...`);
+            }
+        }
+    }
+    
+    // Real-time answer saving to server
+    async function saveAnswerRealTime(questionNum, answer) {
+        const statusElement = document.getElementById(`save-status-${questionNum}`);
+        
+        try {
+            // Show saving indicator
+            if (statusElement) {
+                statusElement.innerHTML = '💾 Saving...';
+                statusElement.style.color = '#ffc107';
+            }
+            
+            const sessionId = '{{ session.id }}';
+            const response = await fetch('/api/save-answer-realtime/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    question_num: questionNum,
+                    answer: answer
+                })
+            });
+            
+            if (response.ok) {
+                // Show success
+                if (statusElement) {
+                    statusElement.innerHTML = '✅ Saved';
+                    statusElement.style.color = '#28a745';
+                    // Clear status after 3 seconds
+                    setTimeout(() => {
+                        statusElement.innerHTML = '';
+                    }, 3000);
+                }
+            } else {
+                console.warn('Failed to save answer in real-time');
+                if (statusElement) {
+                    statusElement.innerHTML = '⚠️ Save failed';
+                    statusElement.style.color = '#dc3545';
+                }
+            }
+        } catch (error) {
+            console.warn('Real-time answer saving failed:', error);
+            if (statusElement) {
+                statusElement.innerHTML = '❌ Error';
+                statusElement.style.color = '#dc3545';
+            }
+        }
+    }
+    
+    // Setup auto-save listeners for all form inputs
+    function setupAutoSaveListeners() {
+        // Use event delegation for dynamically created form elements
+        document.addEventListener('change', function(event) {
+            const target = event.target;
+            
+            // Check if this is an answer input
+            if (target.name && target.name.startsWith('answer_')) {
+                const questionNum = target.name.replace('answer_', '');
+                let answer = '';
+                
+                if (target.type === 'radio' && target.checked) {
+                    answer = target.value;
+                } else if (target.tagName === 'TEXTAREA') {
+                    answer = target.value;
+                }
+                
+                if (answer.trim()) {
+                    saveAnswerRealTime(questionNum, answer);
+                    log(`🔄 Auto-saved Q${questionNum}: ${answer.substring(0, 30)}...`);
+                }
+            }
+        });
+        
+        // Also listen for textarea input events (typing)
+        document.addEventListener('input', function(event) {
+            const target = event.target;
+            
+            if (target.tagName === 'TEXTAREA' && target.name && target.name.startsWith('answer_')) {
+                // Debounce the auto-save for text areas to avoid too many requests
+                clearTimeout(target.autoSaveTimeout);
+                target.autoSaveTimeout = setTimeout(() => {
+                    const questionNum = target.name.replace('answer_', '');
+                    const answer = target.value;
+                    
+                    if (answer.trim()) {
+                        saveAnswerRealTime(questionNum, answer);
+                        log(`⌨️ Auto-saved typed Q${questionNum}: ${answer.substring(0, 30)}...`);
+                    }
+                }, 2000); // Save 2 seconds after user stops typing
+            }
+        });
+        
+        log('🔄 Auto-save listeners activated');
+    }
+    
+    // ========================================================================
+    // SIMPLIFIED VOICE RECORDING SYSTEM - COMPLETE REWRITE
+    // ========================================================================
+    
+    class SimpleVoiceRecorder {
+        constructor() {
+            this.mediaRecorder = null;
+            this.stream = null;
+            this.recordingData = [];
+            this.isRecording = false;
+            this.currentQuestionNum = null;
+        }
+        
+        async startRecording(questionNum) {
+            try {
+                console.log(`🎙️ Starting voice recording for question ${questionNum}`);
+                
+                // Stop any existing recording
+                if (this.isRecording) {
+                    await this.stopRecording();
+                }
+                
+                // Clear previous data
+                this.recordingData = [];
+                this.currentQuestionNum = questionNum;
+                
+                // Request microphone access with specific constraints
+                this.stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        sampleRate: 44100
+                    }
+                });
+                
+                console.log('✅ Microphone access granted');
+                
+                // Create MediaRecorder with supported format
+                const mimeTypes = [
+                    'audio/webm;codecs=opus',
+                    'audio/webm',
+                    'audio/mp4',
+                    'audio/ogg;codecs=opus'
+                ];
+                
+                let selectedMimeType = null;
+                for (const mimeType of mimeTypes) {
+                    if (MediaRecorder.isTypeSupported(mimeType)) {
+                        selectedMimeType = mimeType;
+                        break;
+                    }
+                }
+                
+                if (!selectedMimeType) {
+                    throw new Error('No supported audio format found');
+                }
+                
+                this.mediaRecorder = new MediaRecorder(this.stream, {
+                    mimeType: selectedMimeType
+                });
+                
+                console.log(`🎙️ Using audio format: ${selectedMimeType}`);
+                
+                // Set up event handlers
+                this.mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        this.recordingData.push(event.data);
+                        console.log(`🎙️ Recorded chunk: ${event.data.size} bytes`);
+                    }
+                };
+                
+                this.mediaRecorder.onstop = () => {
+                    console.log('🎙️ Recording stopped, processing audio...');
+                    this.processRecording();
+                };
+                
+                this.mediaRecorder.onerror = (event) => {
+                    console.error('🎙️ MediaRecorder error:', event.error);
+                    this.handleRecordingError('Recording failed: ' + event.error.message);
+                };
+                
+                // Start recording
+                this.mediaRecorder.start(1000); // Collect data every second
+                this.isRecording = true;
+                
+                // Update UI
+                this.updateRecordingUI(questionNum, 'recording');
+                
+                // Notify backend about voice question start
+                await this.notifyVoiceQuestionStart(questionNum);
+                
+                console.log('✅ Voice recording started successfully');
+                
+            } catch (error) {
+                console.error('❌ Failed to start voice recording:', error);
+                this.handleRecordingError(this.getErrorMessage(error));
+            }
+        }
+        
+        async stopRecording() {
+            try {
+                console.log('🎙️ Stopping voice recording...');
+                
+                if (!this.isRecording || !this.mediaRecorder) {
+                    console.log('🎙️ No active recording to stop');
+                    return;
+                }
+                
+                // Stop the MediaRecorder
+                if (this.mediaRecorder.state === 'recording') {
+                    this.mediaRecorder.stop();
+                }
+                
+                // Stop all tracks
+                if (this.stream) {
+                    this.stream.getTracks().forEach(track => {
+                        track.stop();
+                        console.log(`🎙️ Stopped track: ${track.kind}`);
+                    });
+                }
+                
+                this.isRecording = false;
+                
+                // Update UI immediately
+                this.updateRecordingUI(this.currentQuestionNum, 'processing');
+                
+                // Notify backend about voice question end
+                await this.notifyVoiceQuestionEnd(this.currentQuestionNum);
+                
+                console.log('✅ Voice recording stopped successfully');
+                
+            } catch (error) {
+                console.error('❌ Failed to stop voice recording:', error);
+                this.handleRecordingError('Failed to stop recording: ' + error.message);
+            }
+        }
+        
+        processRecording() {
+            try {
+                if (this.recordingData.length === 0) {
+                    throw new Error('No recording data available');
+                }
+                
+                console.log(`🎙️ Processing ${this.recordingData.length} audio chunks...`);
+                
+                // Create audio blob
+                const audioBlob = new Blob(this.recordingData, { 
+                    type: this.mediaRecorder.mimeType || 'audio/webm' 
+                });
+                
+                console.log(`🎙️ Created audio blob: ${audioBlob.size} bytes`);
+                
+                // Store for form submission
+                const questionNum = this.currentQuestionNum;
+                const hiddenInput = document.getElementById(`voice_answer_${questionNum}`);
+                if (hiddenInput) {
+                    hiddenInput.value = `voice_recording_q${questionNum}`;
+                }
+                
+                // Store audio data globally for form submission
+                window.voiceAnswers = window.voiceAnswers || {};
+                window.voiceAnswers[questionNum] = {
+                    blob: audioBlob,
+                    mimeType: this.mediaRecorder.mimeType,
+                    size: audioBlob.size,
+                    duration: this.getRecordingDuration()
+                };
+                
+                console.log(`✅ Audio stored for question ${questionNum}`);
+                
+                // Update UI with success
+                this.updateRecordingUI(questionNum, 'completed');
+                
+                // Auto-save answer
+                this.saveVoiceAnswer(questionNum);
+                
+            } catch (error) {
+                console.error('❌ Failed to process recording:', error);
+                this.handleRecordingError('Failed to process recording: ' + error.message);
+            }
+        }
+        
+        async saveVoiceAnswer(questionNum) {
+            try {
+                const voiceData = window.voiceAnswers[questionNum];
+                if (!voiceData) {
+                    throw new Error('No voice data to save');
+                }
+                
+                console.log(`💾 Saving voice answer for question ${questionNum}...`);
+                
+                // Convert blob to base64 for API call
+                const reader = new FileReader();
+                reader.onloadend = async () => {
+                    try {
+                        const base64Audio = reader.result.split(',')[1];
+                        
+                        const response = await fetch('/api/save-voice-answer/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                            },
+                            body: JSON.stringify({
+                                session_id: {{ session.id }},
+                                question_num: questionNum,
+                                audio_data: base64Audio,
+                                mime_type: voiceData.mimeType,
+                                duration: voiceData.duration
+                            })
+                        });
+                        
+                        if (response.ok) {
+                            console.log(`✅ Voice answer saved for question ${questionNum}`);
+                            this.showSaveStatus(questionNum, 'success');
+                        } else {
+                            console.warn(`⚠️ Failed to save voice answer: ${response.status}`);
+                            this.showSaveStatus(questionNum, 'warning');
+                        }
+                        
+                    } catch (error) {
+                        console.error('❌ Error saving voice answer:', error);
+                        this.showSaveStatus(questionNum, 'error');
+                    }
+                };
+                
+                reader.readAsDataURL(voiceData.blob);
+                
+            } catch (error) {
+                console.error('❌ Failed to save voice answer:', error);
+                this.showSaveStatus(questionNum, 'error');
+            }
+        }
+        
+        updateRecordingUI(questionNum, state) {
+            const startBtn = document.querySelector(`button[onclick="startVoiceRecording(${questionNum})"]`);
+            const stopBtn = document.querySelector(`button[onclick="stopVoiceRecording(${questionNum})"]`);
+            const statusDiv = document.getElementById(`voice_status_${questionNum}`);
+            
+            if (!startBtn || !stopBtn || !statusDiv) {
+                console.warn(`⚠️ UI elements not found for question ${questionNum}`);
+                return;
+            }
+            
+            switch (state) {
+                case 'recording':
+                    startBtn.style.display = 'none';
+                    stopBtn.style.display = 'inline-block';
+                    stopBtn.disabled = false;
+                    statusDiv.innerHTML = `
+                        <div class="text-primary d-flex align-items-center">
+                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                            <i class="fas fa-microphone me-1"></i>
+                            Recording in progress... Speak clearly into your microphone.
+                        </div>
+                    `;
+                    break;
+                    
+                case 'processing':
+                    startBtn.style.display = 'none';
+                    stopBtn.style.display = 'inline-block';
+                    stopBtn.disabled = true;
+                    stopBtn.textContent = 'Processing...';
+                    statusDiv.innerHTML = `
+                        <div class="text-info d-flex align-items-center">
+                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                            <i class="fas fa-cog me-1"></i>
+                            Processing recording...
+                        </div>
+                    `;
+                    break;
+                    
+                case 'completed':
+                    startBtn.style.display = 'inline-block';
+                    startBtn.textContent = 'Record Again';
+                    stopBtn.style.display = 'none';
+                    stopBtn.disabled = false;
+                    stopBtn.textContent = 'Stop Recording';
+                    statusDiv.innerHTML = `
+                        <div class="text-success">
+                            <i class="fas fa-check-circle me-1"></i>
+                            Recording completed successfully! You can record again if needed.
+                        </div>
+                    `;
+                    break;
+                    
+                case 'error':
+                    startBtn.style.display = 'inline-block';
+                    startBtn.textContent = 'Try Again';
+                    stopBtn.style.display = 'none';
+                    break;
+            }
+        }
+        
+        handleRecordingError(message) {
+            console.error('🎙️ Recording error:', message);
+            
+            // Clean up resources
+            this.cleanup();
+            
+            // Update UI
+            const questionNum = this.currentQuestionNum;
+            if (questionNum) {
+                this.updateRecordingUI(questionNum, 'error');
+                const statusDiv = document.getElementById(`voice_status_${questionNum}`);
+                if (statusDiv) {
+                    statusDiv.innerHTML = `
+                        <div class="text-danger">
+                            <i class="fas fa-exclamation-triangle me-1"></i>
+                            ${message}
+                            <br><small>Please check your microphone settings and try again.</small>
+                        </div>
+                    `;
+                }
+            }
+        }
+        
+        cleanup() {
+            if (this.stream) {
+                this.stream.getTracks().forEach(track => track.stop());
+                this.stream = null;
+            }
+            if (this.mediaRecorder) {
+                this.mediaRecorder = null;
+            }
+            this.recordingData = [];
+            this.isRecording = false;
+        }
+        
+        getErrorMessage(error) {
+            if (error.name === 'NotAllowedError') {
+                return 'Microphone access denied. Please allow microphone permissions and refresh the page.';
+            } else if (error.name === 'NotFoundError') {
+                return 'No microphone found. Please connect a microphone and try again.';
+            } else if (error.name === 'NotReadableError') {
+                return 'Microphone is being used by another application. Please close other apps and try again.';
+            } else if (error.name === 'OverconstrainedError') {
+                return 'Microphone settings not supported. Please try with a different microphone.';
+            } else {
+                return error.message || 'Unknown microphone error occurred.';
+            }
+        }
+        
+        getRecordingDuration() {
+            // Estimate duration based on chunks (rough estimate)
+            return this.recordingData.length; // seconds
+        }
+        
+        async notifyVoiceQuestionStart(questionNum) {
+            try {
+                await fetch('/api/recording/voice-question/start/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({
+                        session_id: {{ session.id }},
+                        question_id: questionNum,
+                        question_text: questions[currentQuestionIndex]?.question || '',
+                        timestamp: new Date().toISOString()
+                    })
+                });
+            } catch (error) {
+                console.warn('⚠️ Failed to notify voice question start:', error);
+            }
+        }
+        
+        async notifyVoiceQuestionEnd(questionNum) {
+            try {
+                await fetch('/api/recording/voice-question/end/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({
+                        session_id: {{ session.id }},
+                        question_id: questionNum,
+                        timestamp: new Date().toISOString()
+                    })
+                });
+            } catch (error) {
+                console.warn('⚠️ Failed to notify voice question end:', error);
+            }
+        }
+        
+        showSaveStatus(questionNum, status) {
+            const statusElement = document.getElementById(`save-status-${questionNum}`);
+            if (statusElement) {
+                switch (status) {
+                    case 'success':
+                        statusElement.innerHTML = '✅ Saved';
+                        statusElement.style.color = '#28a745';
+                        break;
+                    case 'warning':
+                        statusElement.innerHTML = '⚠️ Save failed';
+                        statusElement.style.color = '#ffc107';
+                        break;
+                    case 'error':
+                        statusElement.innerHTML = '❌ Error';
+                        statusElement.style.color = '#dc3545';
+                        break;
+                }
+                
+                // Clear status after 5 seconds
+                setTimeout(() => {
+                    statusElement.innerHTML = '';
+                }, 5000);
+            }
+        }
+    }
+    
+    // Create global voice recorder instance
+    const voiceRecorder = new SimpleVoiceRecorder();
+    
+    // Simplified voice recording functions for template buttons
+    async function startVoiceRecording(questionNum) {
+        await voiceRecorder.startRecording(questionNum);
+    }
+    
+    async function stopVoiceRecording(questionNum) {
+        await voiceRecorder.stopRecording();
+    }
+    
+    // Enhanced audio testing function - comprehensive diagnostics
+    window.testAudioSystem = async function() {
+        console.log('🧪 Starting comprehensive audio system test...');
+        
+        const results = {
+            browserSupport: false,
+            microphoneAccess: false,
+            audioContext: false,
+            voiceDetection: false,
+            issues: [],
+            solutions: []
+        };
+        
+        try {
+            // Test 1: Browser Support
+            console.log('🔍 Testing browser support...');
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+                results.browserSupport = true;
+                console.log('✅ Browser support: OK');
+            } else {
+                results.issues.push('Browser does not support required WebRTC APIs');
+                results.solutions.push('Use Chrome, Firefox, or Edge with up-to-date WebRTC support');
+            }
+            
+            // Test 2: Microphone Access
+            console.log('🔍 Testing microphone access...');
+            let stream = null;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
+                
+                const audioTracks = stream.getAudioTracks();
+                if (audioTracks.length > 0 && audioTracks[0].readyState === 'live') {
+                    results.microphoneAccess = true;
+                    console.log('✅ Microphone access: OK');
+                    
+                    // Check for muted tracks
+                    const mutedTracks = audioTracks.filter(track => track.muted);
+                    if (mutedTracks.length > 0) {
+                        results.issues.push('Microphone tracks are muted');
+                        results.solutions.push('Check system audio settings and unmute microphone');
+                    }
+                } else {
+                    results.issues.push('No working audio tracks found');
+                    results.solutions.push('Check microphone connection and permissions');
+                }
+            } catch (error) {
+                results.issues.push(`Microphone access failed: ${getAudioErrorMessage(error)}`);
+                results.solutions.push(getAudioErrorSolution(error));
+            }
+            
+            // Test 3: Audio Context
+            if (stream) {
+                console.log('🔍 Testing audio context...');
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    
+                    if (audioContext.state === 'suspended') {
+                        await audioContext.resume();
+                    }
+                    
+                    if (audioContext.state === 'running') {
+                        const analyser = audioContext.createAnalyser();
+                        const source = audioContext.createMediaStreamSource(stream);
+                        source.connect(analyser);
+                        
+                        // Test audio data
+                        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                        analyser.getByteFrequencyData(dataArray);
+                        
+                        results.audioContext = true;
+                        console.log('✅ Audio context: OK');
+                        
+                        // Test voice detection capability
+                        const sum = dataArray.reduce((a, b) => a + b, 0);
+                        if (sum === 0) {
+                            results.issues.push('No audio data detected - microphone might be muted');
+                            results.solutions.push('Speak into microphone or check microphone volume');
+                        } else {
+                            results.voiceDetection = true;
+                            console.log('✅ Voice detection: Ready');
+                        }
+                        
+                        await audioContext.close();
+                    } else {
+                        results.issues.push('Audio context not running');
+                        results.solutions.push('Try clicking on the page to activate audio, then test again');
+                    }
+                } catch (error) {
+                    results.issues.push(`Audio context failed: ${error.message}`);
+                    results.solutions.push('Audio processing not available - check browser compatibility');
+                }
+            }
+            
+            // Cleanup
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            
+            // Show results
+            const passedTests = [results.browserSupport, results.microphoneAccess, results.audioContext, results.voiceDetection].filter(Boolean).length;
+            const totalTests = 4;
+            
+            let message = `🧪 Audio System Test Results:\n\n`;
+            message += `✅ Tests Passed: ${passedTests}/${totalTests}\n\n`;
+            
+            message += `Browser Support: ${results.browserSupport ? '✅' : '❌'}\n`;
+            message += `Microphone Access: ${results.microphoneAccess ? '✅' : '❌'}\n`;
+            message += `Audio Context: ${results.audioContext ? '✅' : '❌'}\n`;
+            message += `Voice Detection: ${results.voiceDetection ? '✅' : '❌'}\n\n`;
+            
+            if (results.issues.length > 0) {
+                message += `Issues Found:\n`;
+                results.issues.forEach((issue, index) => {
+                    message += `${index + 1}. ${issue}\n`;
+                });
+                message += `\n`;
+                
+                if (results.solutions.length > 0) {
+                    message += `Recommended Solutions:\n`;
+                    results.solutions.forEach((solution, index) => {
+                        message += `${index + 1}. ${solution}\n`;
+                    });
+                }
+            }
+            
+            if (passedTests === totalTests) {
+                message += `\n🎉 All tests passed! Your audio system is ready for the interview.`;
+            } else {
+                message += `\n⚠️ Some issues need to be resolved for optimal performance.`;
+            }
+            
+            alert(message);
+            
+            // Also log to console for detailed debugging
+            console.log('🧪 Detailed test results:', results);
+            
+            return passedTests === totalTests;
+            
+        } catch (error) {
+            console.error('❌ Audio system test failed:', error);
+            alert(`❌ Audio system test failed:\n${error.message}\n\nPlease check your microphone settings and browser permissions.`);
+            return false;
+        }
+    };
+    
+    // Helper functions for error handling
+    function getAudioErrorMessage(error) {
+        switch (error.name) {
+            case 'NotAllowedError':
+                return 'Permission denied';
+            case 'NotFoundError':
+                return 'No microphone found';
+            case 'NotReadableError':
+                return 'Microphone in use by another application';
+            case 'OverconstrainedError':
+                return 'Audio constraints not supported';
+            default:
+                return error.message || 'Unknown error';
+        }
+    }
+    
+    function getAudioErrorSolution(error) {
+        switch (error.name) {
+            case 'NotAllowedError':
+                return 'Click the microphone icon in browser address bar and allow access';
+            case 'NotFoundError':
+                return 'Connect a microphone and refresh the page';
+            case 'NotReadableError':
+                return 'Close other applications using the microphone (Zoom, Skype, etc.)';
+            case 'OverconstrainedError':
+                return 'Try using a different microphone or update browser';
+            default:
+                return 'Check microphone settings and try again';
+        }
+    }    // Error Display
+    function showError(message) {
+        container.innerHTML = `
+            <div class="alert alert-danger">
+                <h5>❌ Interview Loading Error</h5>
+                <p>${message}</p>
+                <button onclick="location.reload()" class="btn btn-primary">Retry</button>
+            </div>
+        `;
+    }
+    
+    // Main Initialization Function
+    function initializeInterview() {
+        log('🚀 Initializing Interview System...');
+        
+        // Load questions from backend
+        if (!loadQuestionsFromBackend()) {
+            showError('Failed to load interview questions from the server.');
+            return;
+        }
+        
+        // Validate questions
+        if (!questions || !Array.isArray(questions) || questions.length === 0) {
+            showError('No valid questions received from the server.');
+            return;
+        }
+        
+        log(`✅ Interview initialized with ${questions.length} questions`);
+        
+        // Show first question
+        showQuestion(0);
+        
+        // Setup event handlers
+        if (prevBtn) prevBtn.onclick = goToPrevious;
+        if (nextBtn) nextBtn.onclick = goToNext;
+        
+        // Setup auto-save listeners for form inputs
+        setupAutoSaveListeners();
+        
+        log('✅ Interview ready!');
+    }
+    
+    // Single consolidated DOM initialization
+    document.addEventListener('DOMContentLoaded', async function() {
+        console.log('🚀 DOM Content Loaded - Starting complete interview initialization...');
+        
+        // Step 1: Initialize Interview Questions FIRST
+        log('📄 Step 1: Loading interview questions...');
+        initializeInterview();
+        
+        // Step 2: Initialize Recording Systems
+        console.log('📹 Step 2: Initializing recording systems...');
+        try {
+            await initializeInterviewRecording();
+            console.log('✅ Recording systems initialized');
+            queueRecordingStart('dom-ready');
+        } catch (error) {
+            console.error('❌ Recording initialization failed:', error);
+        }
+        
+        // Step 3: Wait for proctoring system to initialize
+        setTimeout(() => {
+            if (window.interviewProctoring) {
+                console.log('✅ Proctoring system detected and active');
+                updateProctoringNotification('active');
+            } else {
+                console.log('⚠️ Proctoring system not detected, may still be initializing');
+                updateProctoringNotification('inactive');
+            }
+        }, 3000);
+        
+        // Step 4: Setup form submission handling
+        document.getElementById('interviewForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            console.log('🛑 Stopping all recording and monitoring systems before form submission...');
+            
+            try {
+                // Stop all systems with timeout to prevent hanging
+                const stopPromises = [];
+                
+                // Stop Enhanced Audio Monitoring
+                if (window.enhancedAudioMonitor) {
+                    stopPromises.push(
+                        Promise.race([
+                            window.enhancedAudioMonitor.stop(),
+                            new Promise(resolve => setTimeout(resolve, 2000)) // 2 second timeout
+                        ])
+                    );
+                }
+                
+                // Stop Interview Recording
+                if (interviewRecorder && interviewRecorder.isRecording) {
+                    stopPromises.push(
+                        Promise.race([
+                            interviewRecorder.stopRecording(),
+                            new Promise(resolve => setTimeout(resolve, 3000)) // 3 second timeout
+                        ])
+                    );
+                }
+                
+                // Stop Original Proctoring System  
+                if (window.interviewProctoring && typeof window.interviewProctoring.stopProctoring === 'function') {
+                    stopPromises.push(
+                        Promise.race([
+                            window.interviewProctoring.stopProctoring(),
+                            new Promise(resolve => setTimeout(resolve, 2000)) // 2 second timeout
+                        ])
+                    );
+                } else if (window.interviewProctoring && typeof window.interviewProctoring.stop === 'function') {
+                    // Fallback for different method name
+                    window.interviewProctoring.stop();
+                }
+                
+                // Wait for all stop operations to complete (with timeout)
+                if (stopPromises.length > 0) {
+                    await Promise.race([
+                        Promise.all(stopPromises),
+                        new Promise(resolve => setTimeout(resolve, 6000)) // 6 second max wait
+                    ]);
+                }
+                
+                console.log('✅ All systems stopped - submitting form');
+                
+            } catch (error) {
+                console.error('⚠️ Error stopping systems, but continuing with form submission:', error);
+            }
+            
+            // Always submit the form, even if stopping systems failed
+            console.log('📤 Submitting interview form...');
+            e.target.submit();
+        });
+        
+        console.log('✅ Complete interview initialization finished');
+        
+        // Set up periodic cleanup of duplicate audio indicators
+        setInterval(() => {
+            cleanupDuplicateAudioIndicators();
+            
+            // Also hide any error messages related to old audio system
+            document.querySelectorAll('.alert, .warning, [class*="error"]').forEach(el => {
+                if (el.textContent && (
+                    el.textContent.includes('Audio stream health critical') ||
+                    el.textContent.includes('muted tracks') ||
+                    el.textContent.includes('No audio data')
+                )) {
+                    el.style.display = 'none';
+                }
+            });
+        }, 2000); // Clean up every 2 seconds
+    });
+
+    // Emergency form submission function (bypasses all system stopping)
+    window.forceSubmitInterview = function() {
+        console.log('🚨 FORCE SUBMITTING INTERVIEW - Bypassing all system stops');
+        const form = document.getElementById('interviewForm');
+        if (form) {
+            // Create a new form element to bypass the event listener
+            const newForm = document.createElement('form');
+            newForm.method = 'post';
+            newForm.action = form.action;
+            
+            // Copy all form data
+            const formData = new FormData(form);
+            for (let [key, value] of formData.entries()) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = value;
+                newForm.appendChild(input);
+            }
+            
+            // Add CSRF token
+            const csrfToken = form.querySelector('[name=csrfmiddlewaretoken]');
+            if (csrfToken) {
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = 'csrfmiddlewaretoken';
+                csrfInput.value = csrfToken.value;
+                newForm.appendChild(csrfInput);
+            }
+            
+            document.body.appendChild(newForm);
+            newForm.submit();
+        } else {
+            console.error('❌ Form not found!');
+        }
+    };
+
+    // END OF COMPLETE FRONTEND REWRITE
+    console.log('✅ Complete Frontend Rewrite Loaded Successfully');
+    console.log('🚨 Emergency function available: forceSubmitInterview()');
+    console.log('🎬 Manual recording function available: forceStartRecording()');
+    console.log('🔍 Debug function available: debugRecordingState()');
+    
+    // Show initial recording state
+    setTimeout(() => {
+        console.log('📊 Initial recording state check:');
+        debugRecordingState();
+        
+        // Recording initialization is handled in DOMContentLoaded, no need for additional attempts
+        console.log('� Recording system should already be initialized via DOMContentLoaded');
+    }, 3000);
+    
+    // Debug function to find duplicate audio monitors
+    window.findAudioMonitors = function() {
+        console.log('🔍 === SEARCHING FOR AUDIO MONITORING ELEMENTS ===');
+        
+        // Find all elements that contain "audio" in their ID, class, or text
+        const audioElements = [];
+        document.querySelectorAll('*').forEach(el => {
+            const hasAudioId = el.id && el.id.toLowerCase().includes('audio');
+            const hasAudioClass = el.className && el.className.toLowerCase().includes('audio');
+            const hasAudioText = el.textContent && el.textContent.toLowerCase().includes('audio monitoring');
+            
+            if (hasAudioId || hasAudioClass || hasAudioText) {
+                audioElements.push({
+                    element: el,
+                    id: el.id,
+                    className: el.className,
+                    textContent: el.textContent ? el.textContent.substring(0, 50) + '...' : '',
+                    visible: el.style.display !== 'none'
+                });
+            }
+        });
+        
+        console.log(`Found ${audioElements.length} audio-related elements:`);
+        audioElements.forEach((item, index) => {
+            console.log(`${index + 1}. ${item.visible ? '👁️' : '🙈'} ID: "${item.id}" | Class: "${item.className}" | Text: "${item.textContent}"`);
+        });
+        
+        // Find all containers that might house audio monitors
+        const containers = document.querySelectorAll('[id*="container"], [id*="panel"], [id*="monitor"]');
+        console.log(`\nFound ${containers.length} potential container elements:`);
+        containers.forEach((container, index) => {
+            console.log(`${index + 1}. ID: "${container.id}" | Visible: ${container.style.display !== 'none'}`);
+        });
+        
+        console.log('🔍 === END SEARCH ===');
+        return audioElements;
+    };
+    
+    // Debug function to check system status
+    window.debugInterviewSystem = function() {
+        console.log('🔍 === INTERVIEW SYSTEM DEBUG ===');
+        console.log('Questions loaded:', !!questions);
+        console.log('Questions count:', questions ? questions.length : 'N/A');
+        console.log('Current question index:', currentQuestionIndex);
+        console.log('DOM elements:');
+        console.log('  - container:', !!container);
+        console.log('  - prevBtn:', !!prevBtn);
+        console.log('  - nextBtn:', !!nextBtn);
+        console.log('  - submitBtn:', !!submitBtn);
+        console.log('Proctoring system:', !!window.interviewProctoring);
+        console.log('Recording system:', !!interviewRecorder);
+        console.log('🔍 === END DEBUG ===');
+        
+        if (questions && questions.length > 0) {
+            console.log('First question preview:', questions[0]);
+        }
+        
+        return {
+            questions_loaded: !!questions,
+            questions_count: questions ? questions.length : 0,
+            current_index: currentQuestionIndex,
+            proctoring_active: !!window.interviewProctoring,
+            recording_active: !!interviewRecorder
+        };
+    };
+    </script>
+
+    <!-- Optimized Audio System Configuration -->
+    <script>
+        // Configure global audio warning suppression
+        console.log('🔇 Audio warning suppression system activated');
+        
+        // Global flag to prevent audio warnings
+        window.suppressAudioWarnings = true;
+        
+        // Override console.warn for audio-related warnings to reduce noise
+        const originalWarn = console.warn;
+        console.warn = function(...args) {
+            const message = args.join(' ');
+            if (message.includes('🚨') && (
+                message.includes('Stream health') ||
+                message.includes('muted tracks') ||
+                message.includes('No audio data') ||
+                message.includes('all zeros') ||
+                message.includes('Audio stream health')
+            )) {
+                // Suppress noisy audio warnings but keep important ones
+                return;
+            }
+            
+            // Also suppress the specific warnings seen in the screenshot
+            if (message.includes('All audio tracks are muted') || 
+                message.includes('Auto-recovery disabled by configuration')) {
+                // Log these less frequently to reduce console noise
+                const now = Date.now();
+                if (!window.lastAudioWarningTime || (now - window.lastAudioWarningTime) > 60000) { // 1 minute
+                    window.lastAudioWarningTime = now;
+                    return originalWarn.apply(console, args);
+                }
+                return;
+            }
+            
+            return originalWarn.apply(console, args);
+        };
+        
+        console.log('✅ Audio system optimized for reduced warnings');
+    </script>
+
+    <!-- Hide monitoring status panels -->
+    <script>
+        // Function to hide monitoring panels and status elements
+        function hideMonitoringPanels() {
+            // Keep main status indicators visible in interview area
+            const statusIndicators = document.querySelector('#proctoring-status-indicator .status-indicators');
+            if (statusIndicators) {
+                statusIndicators.style.display = 'flex';
+                statusIndicators.style.flexWrap = 'wrap';
+                statusIndicators.style.gap = '8px';
+            }
+            
+            // Hide only monitoring-specific elements in proctoring container (but keep warnings)
+            const proctoringContainer = document.getElementById('proctoring-container');
+            if (proctoringContainer) {
+                // Hide all child elements except the video container and warnings
+                Array.from(proctoringContainer.children).forEach(child => {
+                    if (!child.querySelector('#proctoring-video') && 
+                        !child.querySelector('#proctoring-canvas') &&
+                        !child.classList.contains('warning-message') &&
+                        !child.classList.contains('violation-warning') &&
+                        !child.classList.contains('object-warning')) {
+                        child.style.display = 'none';
+                    }
+                });
+            }
+            
+            // Hide elements with specific monitoring text (but be very specific)
+            document.querySelectorAll('div, span, button').forEach(element => {
+                const text = element.textContent || '';
+                const style = element.getAttribute('style') || '';
+                
+                // Only hide if it's clearly a monitoring element
+                if ((text.includes('Visual:') && text.includes('/')) || 
+                    (text.includes('Audio:') && text.includes('/')) ||
+                    (text.includes('Live Interview Recording') && element.tagName !== 'H2') ||
+                    (text.trim() === 'Expand' && element.tagName === 'BUTTON')) {
+                    element.style.display = 'none';
+                }
+                
+                // Hide small right-positioned panels (but not main content)
+                if (style.includes('position: fixed') && 
+                    style.includes('right') && 
+                    style.includes('max-width: 300px') &&
+                    !element.closest('.container')) {
+                    element.style.display = 'none';
+                }
+            });
+            
+            console.log('🎯 Monitoring panels hidden - main content preserved');
+        }
+        
+        // Function to update status indicators based on actual system status
+        function updateMainStatusIndicators() {
+            const statusIndicators = document.querySelector('#proctoring-status-indicator .status-indicators');
+            if (!statusIndicators) return;
+            
+            // Check if proctoring system is active
+            const proctoringActive = window.interviewProctoring && window.interviewProctoring.isActive;
+            
+            // Check if audio monitoring is active
+            const audioActive = window.interviewProctoring && 
+                                window.interviewProctoring.settings.audioDetectionEnabled && 
+                                window.interviewProctoring.audioAnalyser;
+            
+            // Check if recording is active
+            const recordingActive = window.interviewRecorder && window.interviewRecorder.isRecording;
+            
+            // Update badges
+            const badges = statusIndicators.querySelectorAll('.badge');
+            badges.forEach(badge => {
+                if (badge.textContent.includes('Monitoring')) {
+                    badge.className = `badge ${proctoringActive ? 'bg-success' : 'bg-secondary'} me-2`;
+                    badge.innerHTML = `<i class="fas fa-eye"></i> ${proctoringActive ? 'Monitoring Active' : 'Monitoring Inactive'}`;
+                } else if (badge.textContent.includes('Audio')) {
+                    badge.className = `badge ${audioActive ? 'bg-info' : 'bg-warning'} me-2`;
+                    badge.innerHTML = `<i class="fas fa-microphone"></i> ${audioActive ? 'Audio Monitoring' : 'Audio Inactive'}`;
+                } else if (badge.textContent.includes('Recording')) {
+                    badge.className = `badge ${recordingActive ? 'bg-danger' : 'bg-secondary'}`;
+                    badge.innerHTML = `<i class="fas fa-video"></i> ${recordingActive ? 'Recording Active' : 'Recording Inactive'}`;
+                }
+            });
+        }
+        
+        // Run immediately and periodically to catch dynamically created elements
+        hideMonitoringPanels();
+        setInterval(hideMonitoringPanels, 1000);
+        
+        // Update status indicators periodically
+        setInterval(updateMainStatusIndicators, 2000);
+        
+        // Function to show object detection warnings prominently
+        function showObjectDetectionWarning(objectName, confidence) {
+            // Create a prominent warning overlay
+            const warningOverlay = document.createElement('div');
+            warningOverlay.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                z-index: 10002;
+                background: linear-gradient(135deg, #ff4444, #cc0000);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 15px;
+                font-size: 18px;
+                font-weight: bold;
+                text-align: center;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+                border: 3px solid #ffffff;
+                animation: warningPulse 0.5s ease-in-out;
+                max-width: 400px;
+            `;
+            
+            warningOverlay.innerHTML = `
+                <div style="font-size: 24px; margin-bottom: 10px;">⚠️ VIOLATION DETECTED ⚠️</div>
+                <div>Unauthorized object detected:</div>
+                <div style="font-size: 22px; margin: 10px 0; color: #ffff00;">${objectName.toUpperCase()}</div>
+                <div style="font-size: 14px; opacity: 0.9;">Confidence: ${(confidence * 100).toFixed(1)}%</div>
+                <div style="font-size: 14px; margin-top: 10px;">Please remove the object immediately!</div>
+            `;
+            
+            // Add warning animation
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes warningPulse {
+                    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+                    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+                    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            document.body.appendChild(warningOverlay);
+            
+            // Remove warning after 5 seconds
+            setTimeout(() => {
+                if (warningOverlay.parentElement) {
+                    warningOverlay.remove();
+                }
+            }, 5000);
+            
+            // Also show a smaller persistent warning
+            showPersistentObjectWarning(objectName, confidence);
+        }
+        
+        // Function to show persistent object warning in corner
+        function showPersistentObjectWarning(objectName, confidence) {
+            // Remove any existing persistent warnings
+            const existing = document.querySelector('.persistent-object-warning');
+            if (existing) existing.remove();
+            
+            const persistentWarning = document.createElement('div');
+            persistentWarning.className = 'persistent-object-warning';
+            persistentWarning.style.cssText = `
+                position: fixed;
+                top: 120px;
+                right: 20px;
+                z-index: 10001;
+                background: #dc3545;
+                color: white;
+                padding: 12px 16px;
+                border-radius: 8px;
+                font-size: 14px;
+                font-weight: bold;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                max-width: 300px;
+                border-left: 4px solid #ffffff;
+            `;
+            
+            persistentWarning.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 16px;">⚠️</span>
+                    <div>
+                        <div>Object Detected: <strong>${objectName}</strong></div>
+                        <div style="font-size: 12px; opacity: 0.9;">Remove immediately</div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(persistentWarning);
+            
+            // Remove after 10 seconds
+            setTimeout(() => {
+                if (persistentWarning.parentElement) {
+                    persistentWarning.remove();
+                }
+            }, 10000);
+        }
+        
+        // Make these functions globally available
+        window.showObjectDetectionWarning = showObjectDetectionWarning;
+        window.showPersistentObjectWarning = showPersistentObjectWarning;
+        
+        // Add test function for debugging
+        window.testObjectWarning = function() {
+            console.log('🧪 Testing object detection warning...');
+            showObjectDetectionWarning('cell phone', 0.85);
+        };
+        
+        // Add console info about object detection
+        console.log('📱 Object Detection Enhanced! Test with: testObjectWarning()');
+        console.log('🔍 The system will now show prominent warnings when objects are detected');
+        console.log('📋 Supported objects: phone, laptop, book, bottle, remote, keyboard, mouse, cup');
+        
+        // Run after DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', hideMonitoringPanels);
+        
+        // Run after window is fully loaded
+        window.addEventListener('load', hideMonitoringPanels);
+    </script>
+
+    <!-- SimpleRecorder for screen recording -->
+    <script src="{% static 'resume_ai/js/simple_recorder.js' %}?v=2025103001"></script>
+    
+    <!-- Original Proctoring System with Fixed Audio Detection -->
+    <script src="{% static 'resume_ai/js/proctoring.js' %}?v=2025103001"></script>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends 'resume_ai/base.html' %}
+
+{% block title %}Interview Terminated - AI Interview System{% endblock %}
+
+{% load static %}
+
+{% block extra_css %}
+<style>
+    .termination-container {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .termination-card {
+        max-width: 600px;
+        width: 90%;
+        text-align: center;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px 0 rgba(220, 53, 69, 0.3);
+        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        border: 2px solid #dc3545;
+    }
+    
+    .termination-icon {
+        font-size: 4rem;
+        color: #dc3545;
+        margin-bottom: 20px;
+    }
+    
+    .termination-title {
+        color: #dc3545;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+    
+    .termination-reason {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        line-height: 1.6;
+    }
+    
+    .termination-info {
+        background: #d1ecf1;
+        border: 1px solid #bee5eb;
+        color: #0c5460;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+    }
+    
+    .action-buttons {
+        margin-top: 30px;
+    }
+    
+    .btn-retry {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: bold;
+        margin: 0 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-retry:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        color: white;
+    }
+    
+    .btn-home {
+        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+        border: none;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: bold;
+        margin: 0 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-home:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3);
+        color: white;
+    }
+    
+    .policy-reminder {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #dee2e6;
+    }
+    
+    .timestamp {
+        font-size: 0.8rem;
+        color: #999;
+        margin-top: 15px;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.7; }
+        100% { opacity: 1; }
+    }
+    
+    .pulse-animation {
+        animation: pulse 2s infinite;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="termination-container">
+    <div class="termination-card">
+        <div class="termination-icon pulse-animation">
+            🚨
+        </div>
+        
+        <h1 class="termination-title">Interview Terminated</h1>
+        
+        <div class="termination-reason">
+            <strong>Reason:</strong><br>
+            {{ reason }}
+        </div>
+        
+        <div class="termination-info">
+            <i class="fas fa-info-circle me-2"></i>
+            Your interview session has been automatically terminated due to a violation of our interview policies. 
+            This action was taken to maintain the integrity and fairness of the assessment process.
+        </div>
+        
+        <div class="termination-info">
+            <strong>What happened?</strong><br>
+            Our AI monitoring system detected secondary voices or background conversations during your interview. 
+            After multiple warnings, the system automatically terminated the session as per our security protocols.
+        </div>
+        
+        <div class="action-buttons">
+            <a href="{% url 'upload_resume' %}" class="btn btn-retry">
+                <i class="fas fa-redo me-2"></i>
+                Start New Interview
+            </a>
+            <a href="{% url 'upload_resume' %}" class="btn btn-home">
+                <i class="fas fa-home me-2"></i>
+                Go to Homepage
+            </a>
+        </div>
+        
+        <div class="policy-reminder">
+            <strong>📋 Interview Policy Reminder:</strong><br>
+            • Ensure you are alone in a quiet environment<br>
+            • No other people should be present during the interview<br>
+            • Avoid background conversations or distractions<br>
+            • Keep your microphone active throughout the session<br>
+            • Follow all instructions provided by the system
+        </div>
+        
+        <div class="timestamp">
+            Session terminated at: {{ timestamp|date:"M d, Y H:i:s" }}
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-redirect warning
+let countdown = 300; // 5 minutes
+const countdownInterval = setInterval(() => {
+    countdown--;
+    if (countdown <= 0) {
+        clearInterval(countdownInterval);
+        window.location.href = '{% url "upload_resume" %}';
+    }
+}, 1000);
+
+// Show countdown in console for debugging
+console.log('Interview terminated. Auto-redirect in 5 minutes.');
+
+// Prevent back navigation to interview
+window.history.pushState(null, null, window.location.href);
+window.onpopstate = function() {
+    window.history.pushState(null, null, window.location.href);
+};
+</script>
+{% endblock %}

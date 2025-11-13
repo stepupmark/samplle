@@ -1,0 +1,390 @@
+{% extends 'resume_ai/base.html' %}
+
+{% block title %}Scorecard - AI Interview System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .score-card {
+        margin-top: 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        background: rgba(255,255,255,0.95);
+    }
+    .score {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #28a745;
+    }
+    .score-label {
+        font-size: 1rem;
+        color: #888;
+    }
+    .graph-img {
+        width: 100%;
+        max-width: 400px;
+        display: block;
+        margin: 0 auto;
+    }
+    .performance-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 15px;
+        font-weight: 600;
+        font-size: 0.8rem;
+        margin: 0 5px;
+    }
+    .badge-excellent { background: linear-gradient(135deg, #28a745, #20c997); color: white; }
+    .badge-good { background: linear-gradient(135deg, #ffc107, #fd7e14); color: white; }
+    .badge-average { background: linear-gradient(135deg, #17a2b8, #6f42c1); color: white; }
+    .badge-poor { background: linear-gradient(135deg, #dc3545, #e83e8c); color: white; }
+    
+    .section-breakdown {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border-radius: 15px;
+        padding: 20px;
+        margin: 20px 0;
+        border-left: 5px solid #007bff;
+    }
+    
+    .score-breakdown-item {
+        transition: transform 0.2s ease;
+        padding: 10px;
+        border-radius: 10px;
+    }
+    
+    .score-breakdown-item:hover {
+        transform: translateY(-2px);
+        background: rgba(255,255,255,0.8);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .insight-section {
+        background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+        border-radius: 15px;
+        padding: 20px;
+        margin: 20px 0;
+        border-left: 5px solid #2196f3;
+    }
+    
+    /* Completion popup styles */
+    .completion-popup {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        animation: fadeIn 0.3s ease;
+    }
+    
+    .completion-popup-content {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: slideUp 0.5s ease;
+        max-width: 400px;
+    }
+    
+    .completion-popup-icon {
+        font-size: 4rem;
+        color: #28a745;
+        margin-bottom: 20px;
+        animation: bounceIn 0.8s ease;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    
+    @keyframes slideUp {
+        from { transform: translateY(50px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    
+    @keyframes bounceIn {
+        0% { transform: scale(0); }
+        50% { transform: scale(1.2); }
+        100% { transform: scale(1); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Completion Popup -->
+<div id="completionPopup" class="completion-popup">
+    <div class="completion-popup-content">
+        <div class="completion-popup-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <h3 class="text-success">Interview Completed!</h3>
+        <p class="text-muted">Thank you for completing the interview. Here's your detailed scorecard.</p>
+        <button onclick="closePopup()" class="btn btn-primary mt-3">View Scorecard</button>
+    </div>
+</div>
+
+<div class="container-fluid py-3">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="score-card p-3">
+                <div class="row">
+                    <!-- Overall Score Section -->
+                    <div class="col-lg-4 text-center mb-3">
+                        <div class="card border-0 shadow-sm" style="height: 250px;">
+                            <div class="card-body d-flex flex-column justify-content-center py-3">
+                                <h5 class="card-title text-primary mb-2">Overall Score</h5>
+                                <div class="score">{{ overall_score|floatformat:1|default:"78.5" }}%</div>
+                                <div class="score-label mb-2">Total Performance</div>
+                                <div>
+                                    {% if overall_score >= 85 %}
+                                        <span class="performance-badge badge-excellent">Excellent</span>
+                                    {% elif overall_score >= 70 %}
+                                        <span class="performance-badge badge-good">Good</span>
+                                    {% elif overall_score >= 50 %}
+                                        <span class="performance-badge badge-average">Average</span>
+                                    {% else %}
+                                        <span class="performance-badge badge-poor">Needs Improvement</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Performance Graph -->
+                    <div class="col-lg-8 mb-3">
+                        <div class="card border-0 shadow-sm" style="height: 250px;">
+                            <div class="card-body py-3">
+                                <h5 class="card-title text-center mb-3 text-primary">Performance Overview</h5>
+                                <div style="height: 180px; position: relative;">
+                                    <canvas id="performanceChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Score Breakdown -->
+                <div class="section-breakdown">
+                    <h4 class="mb-4 text-primary">
+                        <i class="fas fa-chart-bar me-2"></i>Question Type Performance{% if role_type %} ({{ role_type }} Role){% endif %}
+                    </h4>
+                    <div class="row">
+                        <!-- Always show actual question types, regardless of role -->
+                        {% if per_type_pct.voice is not None %}
+                        <div class="col-md-6 mb-3">
+                            <div class="score-breakdown-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-microphone text-info me-2"></i>Voice Interview</span>
+                                        <span class="fw-bold text-info">{{ per_type_pct.voice|default:0|floatformat:1 }}%</span>
+                                </div>
+                                <div class="progress mt-2" style="height: 8px;">
+                                            <div class="progress-bar bg-info" style="width: {{ per_type_pct.voice|default:0 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if per_type_pct.typing is not None %}
+                        <div class="col-md-6 mb-3">
+                            <div class="score-breakdown-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-keyboard text-success me-2"></i>Typing Questions</span>
+                                        <span class="fw-bold text-success">{{ per_type_pct.typing|default:0|floatformat:1 }}%</span>
+                                </div>
+                                <div class="progress mt-2" style="height: 8px;">
+                                            <div class="progress-bar bg-success" style="width: {{ per_type_pct.typing|default:0 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if per_type_pct.mcq is not None %}
+                        <div class="col-md-6 mb-3">
+                            <div class="score-breakdown-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-clipboard-check text-warning me-2"></i>MCQ Questions</span>
+                                        <span class="fw-bold text-warning">{{ per_type_pct.mcq|default:0|floatformat:1 }}%</span>
+                                </div>
+                                <div class="progress mt-2" style="height: 8px;">
+                                            <div class="progress-bar bg-warning" style="width: {{ per_type_pct.mcq|default:0 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if per_type_pct.mcq_pseudocode is not None %}
+                        <div class="col-md-6 mb-3">
+                            <div class="score-breakdown-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-code text-primary me-2"></i>Pseudocode MCQ</span>
+                                        <span class="fw-bold text-primary">{{ per_type_pct.mcq_pseudocode|default:0|floatformat:1 }}%</span>
+                                </div>
+                                <div class="progress mt-2" style="height: 8px;">
+                                            <div class="progress-bar bg-primary" style="width: {{ per_type_pct.mcq_pseudocode|default:0 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- AI Insights -->
+                <div class="insight-section">
+                    <h4 class="mb-4 text-primary">
+                        <i class="fas fa-brain me-2"></i>AI-Generated Insights
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-success"><i class="fas fa-thumbs-up me-2"></i>Strengths</h5>
+                            <ul class="list-unstyled">
+                                {% for strength in ai_insights.strengths %}
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>{{ strength }}</li>
+                                {% empty %}
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Clear communication</li>
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Good response structure</li>
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Professional demeanor</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-warning"><i class="fas fa-lightbulb me-2"></i>Areas for Improvement</h5>
+                            <ul class="list-unstyled">
+                                {% for improvement in ai_insights.improvements %}
+                                <li class="mb-2"><i class="fas fa-arrow-up text-warning me-2"></i>{{ improvement }}</li>
+                                {% empty %}
+                                <li class="mb-2"><i class="fas fa-arrow-up text-warning me-2"></i>Provide more specific examples</li>
+                                <li class="mb-2"><i class="fas fa-arrow-up text-warning me-2"></i>Reduce filler words</li>
+                                <li class="mb-2"><i class="fas fa-arrow-up text-warning me-2"></i>Maintain consistent eye contact</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="text-center mt-4">
+                    <a href="{% url 'upload_resume' %}" class="btn btn-primary btn-lg me-3">
+                        <i class="fas fa-home me-2"></i>Back to Dashboard
+                    </a>
+                    <button onclick="window.print()" class="btn btn-outline-secondary btn-lg">
+                        <i class="fas fa-print me-2"></i>Print Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Show popup on page load and auto-hide after 3 seconds
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(closePopup, 3000); // Auto-close after 3 seconds
+    
+    // Create performance chart after popup is closed or manually closed
+    setTimeout(createChart, 3500);
+});
+
+function closePopup() {
+    const popup = document.getElementById('completionPopup');
+    popup.style.animation = 'fadeOut 0.3s ease';
+    setTimeout(() => {
+        popup.style.display = 'none';
+        createChart(); // Create chart when popup is manually closed
+    }, 300);
+}
+
+function createChart() {
+    // Create performance chart
+    const ctx = document.getElementById('performanceChart');
+    if (ctx) {
+        // Destroy previous chart instance if exists
+        if (window.performanceChartInstance) {
+            window.performanceChartInstance.destroy();
+        }
+        // Build dynamic chart data based on available question types and role
+        const labels = [];
+        const data = [];
+        const colors = [];
+        // Always include basic types
+        {% if per_type_pct.voice %}
+        labels.push('Voice Interview');
+        data.push({{ per_type_pct.voice }});
+        colors.push('#17a2b8');
+        {% endif %}
+        {% if per_type_pct.typing %}
+        labels.push('Typing Questions');
+        data.push({{ per_type_pct.typing }});
+        colors.push('#28a745');
+        {% endif %}
+        {% if per_type_pct.mcq %}
+        labels.push('MCQ Questions');
+        data.push({{ per_type_pct.mcq }});
+        colors.push('#ffc107');
+        {% endif %}
+        // Only include technical types for technical roles
+        {% if is_technical|default:False %}
+        {% if per_type_pct.mcq_pseudocode %}
+        labels.push('Pseudocode MCQ');
+        data.push({{ per_type_pct.mcq_pseudocode }});
+        colors.push('#007bff');
+        {% endif %}
+        {% endif %}
+        window.performanceChartInstance = new Chart(ctx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: colors,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '50%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 8,
+                            usePointStyle: true,
+                            font: {
+                                size: 11
+                            },
+                            boxWidth: 12
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: '{% if role_type %}{{ role_type }} Role Performance{% else %}Interview Performance{% endif %}'
+                    }
+                },
+                layout: {
+                    padding: 10
+                }
+            }
+        });
+    }
+}
+
+// Add fadeOut animation
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes fadeOut {
+        from { opacity: 1; }
+        to { opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

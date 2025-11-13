@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Interview System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f8ffae 0%, #43c6ac 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding-top: 80px; /* Account for fixed navbar */
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 15px 0 rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: white !important;
+            font-size: 1.5rem;
+        }
+        
+        .navbar-nav .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            padding: 12px 20px !important;
+            margin: 0 5px;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .navbar-nav .nav-link:hover {
+            color: white !important;
+            background-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .navbar-nav .nav-link.active {
+            color: white !important;
+            background-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        .navbar-nav .nav-link i {
+            margin-right: 8px;
+        }
+        
+        .nav-step-indicator {
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            background-color: #28a745;
+            border-radius: 50%;
+            display: none;
+        }
+        
+        .navbar-nav .nav-link.completed .nav-step-indicator {
+            display: block;
+        }
+        
+        .main-content {
+            margin-top: 20px;
+        }
+        
+        .card {
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        
+        .btn-animated {
+            transition: transform 0.2s;
+        }
+        
+        .btn-animated:hover {
+            transform: scale(1.05);
+        }
+        
+        .navbar-toggler {
+            border: none;
+            padding: 4px 8px;
+        }
+        
+        .navbar-toggler:focus {
+            box-shadow: none;
+        }
+        
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.8%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 991.98px) {
+            .navbar-nav .nav-link {
+                padding: 10px 15px !important;
+                margin: 2px 0;
+                text-align: center;
+            }
+            
+            body {
+                padding-top: 70px;
+            }
+        }
+        
+        /* Custom block styles can be added by child templates */
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'upload_resume' %}">
+                <i class="fas fa-brain"></i> AI Interview System
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'upload_resume' %}active{% endif %}" 
+                           href="{% url 'upload_resume' %}">
+                            <i class="fas fa-upload"></i>Upload Resume
+                            <span class="nav-step-indicator"></span>
+                        </a>
+                    </li>
+                    
+                    {% if resume_id %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'suggest_roles' %}active{% endif %} completed" 
+                           href="{% url 'suggest_roles' resume_id %}">
+                            <i class="fas fa-list-alt"></i>Suggested Roles
+                            <span class="nav-step-indicator"></span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <span class="nav-link disabled text-muted">
+                            <i class="fas fa-list-alt"></i>Suggested Roles
+                        </span>
+                    </li>
+                    {% endif %}
+                    
+                    {% if session_id %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'start_interview' %}active{% endif %} completed" 
+                           href="{% url 'start_interview' %}">
+                            <i class="fas fa-comments"></i>Interview
+                            <span class="nav-step-indicator"></span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <span class="nav-link disabled text-muted">
+                            <i class="fas fa-comments"></i>Interview
+                        </span>
+                    </li>
+                    {% endif %}
+                    
+                    {% if session_id and show_scorecard %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'show_scorecard' %}active{% endif %} completed" 
+                           href="{% url 'show_scorecard' %}">
+                            <i class="fas fa-chart-bar"></i>Scorecard
+                            <span class="nav-step-indicator"></span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <span class="nav-link disabled text-muted">
+                            <i class="fas fa-chart-bar"></i>Scorecard
+                        </span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container main-content">
+        {% block content %}
+        <!-- Page content will be inserted here -->
+        {% endblock %}
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    {% block extra_js %}
+    <!-- Additional JavaScript can be added by child templates -->
+    {% endblock %}
+
+    <script>
+        // Add smooth scrolling and navigation enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            // Highlight current page in navigation
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.navbar-nav .nav-link');
+            
+            navLinks.forEach(link => {
+                if (link.getAttribute('href') === currentPath) {
+                    link.classList.add('active');
+                }
+            });
+            
+            // Add smooth transitions
+            navLinks.forEach(link => {
+                link.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-2px)';
+                });
+                
+                link.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+            
+            // Auto-collapse navbar on mobile after clicking a link
+            const navbarCollapse = document.getElementById('navbarNav');
+            const navbarToggler = document.querySelector('.navbar-toggler');
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    if (window.innerWidth < 992) {
+                        const bsCollapse = new bootstrap.Collapse(navbarCollapse, {
+                            toggle: false
+                        });
+                        bsCollapse.hide();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

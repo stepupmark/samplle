@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Audio System Diagnostic</title>
+    <meta charset="utf-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .status-box {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .status-good { background: #d4edda; border-color: #c3e6cb; }
+        .status-warning { background: #fff3cd; border-color: #ffeaa7; }
+        .status-error { background: #f8d7da; border-color: #f5c6cb; }
+        .button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .button:hover { background: #0056b3; }
+        .button:disabled { background: #6c757d; cursor: not-allowed; }
+        #audioLevel {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .log {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎤 Audio System Diagnostic Tool</h1>
+    <p>This tool helps diagnose audio detection issues in the interview system.</p>
+    
+    <div class="status-box status-warning" id="permissionStatus">
+        <strong>📋 Step 1:</strong> Microphone permissions not yet requested
+    </div>
+    
+    <div class="status-box" id="audioContextStatus">
+        <strong>🎵 Step 2:</strong> Audio context not initialized
+    </div>
+    
+    <div class="status-box" id="detectionStatus">
+        <strong>🔍 Step 3:</strong> Voice detection not started
+    </div>
+    
+    <div id="audioLevel">Audio Level: Not Started</div>
+    
+    <div class="controls">
+        <button class="button" onclick="startDiagnostic()">🚀 Start Full Diagnostic</button>
+        <button class="button" onclick="requestMicrophonePermission()">🎤 Request Microphone</button>
+        <button class="button" onclick="testAudioContext()">🎵 Test Audio Context</button>
+        <button class="button" onclick="startVoiceDetection()">🔍 Start Voice Detection</button>
+        <button class="button" onclick="testVoiceDetection()">🧪 Test Voice Alert</button>
+        <button class="button" onclick="clearLog()">🗑️ Clear Log</button>
+    </div>
+    
+    <div id="logContainer">
+        <h3>Diagnostic Log:</h3>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        let stream = null;
+        let audioContext = null;
+        let audioAnalyser = null;
+        let audioSource = null;
+        let monitoringTimer = null;
+        let lastVoiceDetectionTime = 0;
+        let detectionCount = 0;
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log';
+            
+            const timestamp = new Date().toLocaleTimeString();
+            const icon = type === 'error' ? '❌' : type === 'warning' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️';
+            
+            entry.textContent = `[${timestamp}] ${icon} ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            
+            console.log(message);
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function updateStatus(elementId, message, status = 'warning') {
+            const element = document.getElementById(elementId);
+            element.className = `status-box status-${status}`;
+            element.innerHTML = message;
+        }
+
+        async function startDiagnostic() {
+            log('Starting comprehensive audio diagnostic...', 'info');
+            
+            try {
+                await requestMicrophonePermission();
+                await testAudioContext();
+                await startVoiceDetection();
+                
+                log('✅ Full diagnostic completed successfully!', 'success');
+                updateStatus('detectionStatus', '<strong>🎉 All Systems:</strong> Audio monitoring fully operational!', 'good');
+                
+            } catch (error) {
+                log(`❌ Diagnostic failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function requestMicrophonePermission() {
+            try {
+                log('Requesting microphone permission...', 'info');
+                updateStatus('permissionStatus', '<strong>📋 Step 1:</strong> Requesting microphone permission...', 'warning');
+                
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: { 
+                        echoCancellation: true, 
+                        noiseSuppression: true,
+                        autoGainControl: true 
+                    } 
+                });
+                
+                const audioTracks = stream.getAudioTracks();
+                log(`✅ Microphone access granted! Found ${audioTracks.length} audio track(s)`, 'success');
+                
+                audioTracks.forEach((track, index) => {
+                    log(`   Track ${index}: ${track.label || 'Unnamed'} (enabled: ${track.enabled})`, 'info');
+                });
+                
+                updateStatus('permissionStatus', '<strong>📋 Step 1:</strong> ✅ Microphone permission granted', 'good');
+                return true;
+                
+            } catch (error) {
+                log(`❌ Microphone permission denied: ${error.message}`, 'error');
+                updateStatus('permissionStatus', '<strong>📋 Step 1:</strong> ❌ Microphone permission denied', 'error');
+                throw error;
+            }
+        }
+
+        async function testAudioContext() {
+            try {
+                log('Testing audio context initialization...', 'info');
+                updateStatus('audioContextStatus', '<strong>🎵 Step 2:</strong> Creating audio context...', 'warning');
+                
+                if (!stream) {
+                    throw new Error('No media stream available. Request microphone permission first.');
+                }
+                
+                // Create audio context
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                log(`Audio context created, state: ${audioContext.state}`, 'info');
+                
+                // Handle suspended context
+                if (audioContext.state === 'suspended') {
+                    log('Audio context suspended, attempting to resume...', 'warning');
+                    
+                    // Try to resume immediately
+                    try {
+                        await audioContext.resume();
+                        log(`Audio context resumed, new state: ${audioContext.state}`, 'success');
+                    } catch (resumeError) {
+                        log('Audio context requires user interaction to resume', 'warning');
+                        
+                        // Add click listener to resume
+                        const resumeHandler = async () => {
+                            try {
+                                await audioContext.resume();
+                                log(`Audio context resumed via user interaction: ${audioContext.state}`, 'success');
+                                document.removeEventListener('click', resumeHandler);
+                            } catch (error) {
+                                log(`Failed to resume audio context: ${error.message}`, 'error');
+                            }
+                        };
+                        
+                        document.addEventListener('click', resumeHandler);
+                        updateStatus('audioContextStatus', '<strong>🎵 Step 2:</strong> ⏳ Click anywhere to activate audio context', 'warning');
+                        return;
+                    }
+                }
+                
+                // Create audio source and analyser
+                audioSource = audioContext.createMediaStreamSource(stream);
+                audioAnalyser = audioContext.createAnalyser();
+                audioAnalyser.fftSize = 2048;
+                audioAnalyser.smoothingTimeConstant = 0.3;
+                audioAnalyser.minDecibels = -90;
+                audioAnalyser.maxDecibels = -10;
+                
+                // Connect audio pipeline
+                audioSource.connect(audioAnalyser);
+                
+                log('✅ Audio context and analyser initialized successfully', 'success');
+                log(`   Sample rate: ${audioContext.sampleRate}Hz`, 'info');
+                log(`   FFT size: ${audioAnalyser.fftSize}`, 'info');
+                log(`   Buffer length: ${audioAnalyser.frequencyBinCount}`, 'info');
+                
+                updateStatus('audioContextStatus', '<strong>🎵 Step 2:</strong> ✅ Audio context active and ready', 'good');
+                return true;
+                
+            } catch (error) {
+                log(`❌ Audio context test failed: ${error.message}`, 'error');
+                updateStatus('audioContextStatus', '<strong>🎵 Step 2:</strong> ❌ Audio context failed', 'error');
+                throw error;
+            }
+        }
+
+        async function startVoiceDetection() {
+            try {
+                log('Starting voice detection monitoring...', 'info');
+                updateStatus('detectionStatus', '<strong>🔍 Step 3:</strong> Starting voice detection...', 'warning');
+                
+                if (!audioAnalyser) {
+                    throw new Error('Audio analyser not available. Complete audio context test first.');
+                }
+                
+                if (!audioContext || audioContext.state !== 'running') {
+                    throw new Error(`Audio context not running: ${audioContext?.state || 'null'}`);
+                }
+                
+                // Start monitoring timer
+                monitoringTimer = setInterval(() => {
+                    analyzeAudio();
+                }, 500);
+                
+                log('✅ Voice detection started (monitoring every 500ms)', 'success');
+                updateStatus('detectionStatus', '<strong>🔍 Step 3:</strong> ✅ Voice detection active - try speaking!', 'good');
+                
+                return true;
+                
+            } catch (error) {
+                log(`❌ Voice detection failed: ${error.message}`, 'error');
+                updateStatus('detectionStatus', '<strong>🔍 Step 3:</strong> ❌ Voice detection failed', 'error');
+                throw error;
+            }
+        }
+
+        function analyzeAudio() {
+            if (!audioAnalyser) return;
+            
+            const bufferLength = audioAnalyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            audioAnalyser.getByteFrequencyData(dataArray);
+            
+            // Calculate audio level
+            let sum = 0;
+            for (let i = 0; i < bufferLength; i++) {
+                sum += dataArray[i];
+            }
+            const avgLevel = sum / bufferLength;
+            const normalizedLevel = avgLevel / 255;
+            
+            // Update display
+            const levelDisplay = document.getElementById('audioLevel');
+            levelDisplay.textContent = `Audio Level: ${normalizedLevel.toFixed(4)} (${avgLevel.toFixed(1)}/255)`;
+            
+            // Color code the level display
+            if (normalizedLevel > 0.1) {
+                levelDisplay.style.background = '#d4edda'; // Green
+                levelDisplay.style.color = '#155724';
+            } else if (normalizedLevel > 0.05) {
+                levelDisplay.style.background = '#fff3cd'; // Yellow
+                levelDisplay.style.color = '#856404';
+            } else {
+                levelDisplay.style.background = '#f8f9fa'; // Gray
+                levelDisplay.style.color = '#6c757d';
+            }
+            
+            // Voice detection logic (simplified version of the main system)
+            if (detectBackgroundVoice(normalizedLevel)) {
+                detectionCount++;
+                log(`🚨 VOICE DETECTED! Level: ${normalizedLevel.toFixed(4)} (Detection #${detectionCount})`, 'warning');
+            }
+        }
+
+        function detectBackgroundVoice(currentLevel) {
+            const threshold = 0.08; // Adjust this threshold
+            const cooldownPeriod = 5000; // 5 seconds between detections
+            
+            if (currentLevel > threshold) {
+                const now = Date.now();
+                if (now - lastVoiceDetectionTime > cooldownPeriod) {
+                    lastVoiceDetectionTime = now;
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        function testVoiceDetection() {
+            log('🧪 MANUAL VOICE DETECTION TEST - Simulating voice detection...', 'warning');
+            lastVoiceDetectionTime = 0; // Reset cooldown
+            detectionCount++;
+            log(`🚨 SIMULATED VOICE DETECTION! (Test #${detectionCount})`, 'warning');
+        }
+
+        // Auto-start diagnostic on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            log('Audio diagnostic tool loaded. Click "Start Full Diagnostic" to begin.', 'info');
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (monitoringTimer) {
+                clearInterval(monitoringTimer);
+            }
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>

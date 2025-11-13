@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recording Debug</title>
+    {% load static %}
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .debug-section {
+            border: 1px solid #ddd;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .debug-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        .btn-info {
+            background-color: #17a2b8;
+            color: white;
+        }
+        #console-log {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body data-session-id="debug_session_001">
+    <h1>🎥 Recording Debug Tool</h1>
+    
+    <div class="debug-section">
+        <h3>Browser Support Check</h3>
+        <div id="browser-support"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h3>Permission Status</h3>
+        <div id="permission-status"></div>
+        <button class="btn-info" onclick="checkPermissions()">Check Permissions</button>
+        <button class="btn-primary" onclick="requestPermissions()">Request Permissions</button>
+    </div>
+    
+    <div class="debug-section">
+        <h3>Recording Controls</h3>
+        <div id="recording-status"></div>
+        <button class="btn-primary" onclick="testStartRecording()">Test Start Recording</button>
+        <button class="btn-danger" onclick="testStopRecording()">Test Stop Recording</button>
+        <button class="btn-info" onclick="checkBackendConnection()">Test Backend Connection</button>
+    </div>
+    
+    <div class="debug-section">
+        <h3>Console Log</h3>
+        <div id="console-log"></div>
+        <button class="btn-info" onclick="clearLog()">Clear Log</button>
+    </div>
+
+    <script>
+        // Override console.log to show in our debug area
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        function addToLog(message, type = 'log') {
+            const logDiv = document.getElementById('console-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.style.color = type === 'error' ? 'red' : type === 'warn' ? 'orange' : 'black';
+            logEntry.textContent = `[${timestamp}] ${type.toUpperCase()}: ${message}`;
+            logDiv.appendChild(logEntry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            addToLog(args.join(' '), 'log');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addToLog(args.join(' '), 'error');
+        };
+        
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            addToLog(args.join(' '), 'warn');
+        };
+
+        // Check browser support
+        function checkBrowserSupport() {
+            const support = {
+                getUserMedia: !!navigator.mediaDevices?.getUserMedia,
+                getDisplayMedia: !!navigator.mediaDevices?.getDisplayMedia,
+                mediaRecorder: !!window.MediaRecorder,
+                canvas: !!document.createElement('canvas').getContext,
+                audioContext: !!window.AudioContext || !!window.webkitAudioContext
+            };
+            
+            const supportDiv = document.getElementById('browser-support');
+            supportDiv.innerHTML = '';
+            
+            Object.entries(support).forEach(([feature, supported]) => {
+                const div = document.createElement('div');
+                div.className = `status ${supported ? 'success' : 'error'}`;
+                div.textContent = `${feature}: ${supported ? '✅ Supported' : '❌ Not Supported'}`;
+                supportDiv.appendChild(div);
+            });
+            
+            console.log('Browser support check completed:', support);
+            return support;
+        }
+
+        // Check permissions
+        async function checkPermissions() {
+            const permissionDiv = document.getElementById('permission-status');
+            permissionDiv.innerHTML = '';
+            
+            try {
+                // Check camera permission
+                const cameraPermission = await navigator.permissions.query({name: 'camera'});
+                const div1 = document.createElement('div');
+                div1.className = `status ${cameraPermission.state === 'granted' ? 'success' : 'warning'}`;
+                div1.textContent = `Camera: ${cameraPermission.state}`;
+                permissionDiv.appendChild(div1);
+                
+                // Check microphone permission
+                const micPermission = await navigator.permissions.query({name: 'microphone'});
+                const div2 = document.createElement('div');
+                div2.className = `status ${micPermission.state === 'granted' ? 'success' : 'warning'}`;
+                div2.textContent = `Microphone: ${micPermission.state}`;
+                permissionDiv.appendChild(div2);
+                
+                console.log('Permission check completed');
+                console.log('Camera permission:', cameraPermission.state);
+                console.log('Microphone permission:', micPermission.state);
+                
+            } catch (error) {
+                console.error('Error checking permissions:', error);
+                const div = document.createElement('div');
+                div.className = 'status error';
+                div.textContent = `Error checking permissions: ${error.message}`;
+                permissionDiv.appendChild(div);
+            }
+        }
+
+        // Request permissions
+        async function requestPermissions() {
+            try {
+                console.log('Requesting camera and microphone permissions...');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: true
+                });
+                
+                console.log('✅ Camera and microphone access granted');
+                stream.getTracks().forEach(track => track.stop());
+                
+                // Check screen sharing permission
+                try {
+                    const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: true,
+                        audio: true
+                    });
+                    console.log('✅ Screen sharing access granted');
+                    screenStream.getTracks().forEach(track => track.stop());
+                } catch (screenError) {
+                    console.warn('Screen sharing not granted or cancelled:', screenError.message);
+                }
+                
+                // Update permission status
+                await checkPermissions();
+                
+            } catch (error) {
+                console.error('Error requesting permissions:', error);
+                const div = document.createElement('div');
+                div.className = 'status error';
+                div.textContent = `Error requesting permissions: ${error.message}`;
+                document.getElementById('permission-status').appendChild(div);
+            }
+        }
+
+        // Test backend connection
+        async function checkBackendConnection() {
+            try {
+                console.log('Testing backend connection...');
+                
+                const response = await fetch('/api/python-recording/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        action: 'test_connection',
+                        session_id: 'debug_session_001'
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('✅ Backend connection successful:', result);
+                } else {
+                    console.error('❌ Backend connection failed:', response.status, response.statusText);
+                    const errorText = await response.text();
+                    console.error('Response body:', errorText);
+                }
+                
+            } catch (error) {
+                console.error('❌ Backend connection error:', error);
+            }
+        }
+
+        // Test start recording
+        async function testStartRecording() {
+            try {
+                console.log('Testing start recording...');
+                
+                // First request permissions
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: true
+                });
+                
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true,
+                    audio: true
+                });
+                
+                console.log('✅ Media streams obtained successfully');
+                
+                // Stop streams for now (we're just testing access)
+                stream.getTracks().forEach(track => track.stop());
+                screenStream.getTracks().forEach(track => track.stop());
+                
+                // Test backend call
+                const response = await fetch('/api/python-recording/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        action: 'start_recording',
+                        session_id: 'debug_session_001'
+                    })
+                });
+                
+                const result = await response.json();
+                console.log('Backend response:', result);
+                
+                if (result.success) {
+                    console.log('✅ Recording started successfully');
+                    document.getElementById('recording-status').innerHTML = '<div class="status success">Recording started successfully</div>';
+                } else {
+                    console.error('❌ Recording start failed:', result.message);
+                    document.getElementById('recording-status').innerHTML = `<div class="status error">Recording start failed: ${result.message}</div>`;
+                }
+                
+            } catch (error) {
+                console.error('❌ Error testing start recording:', error);
+                document.getElementById('recording-status').innerHTML = `<div class="status error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Test stop recording
+        async function testStopRecording() {
+            try {
+                console.log('Testing stop recording...');
+                
+                const response = await fetch('/api/python-recording/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        action: 'stop_recording',
+                        session_id: 'debug_session_001'
+                    })
+                });
+                
+                const result = await response.json();
+                console.log('Backend response:', result);
+                
+                if (result.success) {
+                    console.log('✅ Recording stopped successfully');
+                    document.getElementById('recording-status').innerHTML = '<div class="status success">Recording stopped successfully</div>';
+                } else {
+                    console.warn('⚠️ Recording stop result:', result.message);
+                    document.getElementById('recording-status').innerHTML = `<div class="status warning">Recording stop: ${result.message}</div>`;
+                }
+                
+            } catch (error) {
+                console.error('❌ Error testing stop recording:', error);
+                document.getElementById('recording-status').innerHTML = `<div class="status error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Clear log
+        function clearLog() {
+            document.getElementById('console-log').innerHTML = '';
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Recording debug tool initialized');
+            checkBrowserSupport();
+            checkPermissions();
+        });
+    </script>
+
+    <!-- CSRF Token for Django -->
+    {% csrf_token %}
+</body>
+</html>

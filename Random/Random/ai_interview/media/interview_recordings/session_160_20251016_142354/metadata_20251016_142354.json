@@ -1,0 +1,38 @@
+{
+  "session_id": 160,
+  "candidate_info": {
+    "name": "Candidate_160",
+    "session_id": 160,
+    "role": "Full Stack Developer",
+    "resume_id": 165
+  },
+  "start_time": "2025-10-16T14:23:54.433609",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_160_20251016_142354\\screen_capture_20251016_142354.webm",
+    "camera_feed": "media\\interview_recordings\\session_160_20251016_142354\\camera_feed_20251016_142354.webm",
+    "combined_video": "media\\interview_recordings\\session_160_20251016_142354\\interview_combined_20251016_142354.webm",
+    "microphone_audio": "media\\interview_recordings\\session_160_20251016_142354\\microphone_audio_20251016_142354.wav",
+    "screen_audio": "media\\interview_recordings\\session_160_20251016_142354\\screen_audio_20251016_142354.wav",
+    "video": "media\\interview_recordings\\session_160_20251016_142354\\interview_video_20251016_142354.webm",
+    "audio": "media\\interview_recordings\\session_160_20251016_142354\\interview_audio_20251016_142354.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

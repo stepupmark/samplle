@@ -1,0 +1,38 @@
+{
+  "session_id": 213,
+  "candidate_info": {
+    "name": "Candidate_213",
+    "session_id": 213,
+    "role": "Digital Marketing Specialist",
+    "resume_id": 221
+  },
+  "start_time": "2025-10-23T14:26:44.983829",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_213_20251023_142644\\screen_capture_20251023_142644.webm",
+    "camera_feed": "media\\interview_recordings\\session_213_20251023_142644\\camera_feed_20251023_142644.webm",
+    "combined_video": "media\\interview_recordings\\session_213_20251023_142644\\interview_combined_20251023_142644.webm",
+    "microphone_audio": "media\\interview_recordings\\session_213_20251023_142644\\microphone_audio_20251023_142644.wav",
+    "screen_audio": "media\\interview_recordings\\session_213_20251023_142644\\screen_audio_20251023_142644.wav",
+    "video": "media\\interview_recordings\\session_213_20251023_142644\\interview_video_20251023_142644.webm",
+    "audio": "media\\interview_recordings\\session_213_20251023_142644\\interview_audio_20251023_142644.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

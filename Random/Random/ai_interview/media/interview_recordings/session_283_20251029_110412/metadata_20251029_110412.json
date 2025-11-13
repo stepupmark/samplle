@@ -1,0 +1,38 @@
+{
+  "session_id": 283,
+  "candidate_info": {
+    "name": "Candidate_283",
+    "session_id": 283,
+    "role": "PHP Developer",
+    "resume_id": 285
+  },
+  "start_time": "2025-10-29T11:04:12.463088",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_283_20251029_110412\\screen_capture_20251029_110412.webm",
+    "camera_feed": "media\\interview_recordings\\session_283_20251029_110412\\camera_feed_20251029_110412.webm",
+    "combined_video": "media\\interview_recordings\\session_283_20251029_110412\\interview_combined_20251029_110412.webm",
+    "microphone_audio": "media\\interview_recordings\\session_283_20251029_110412\\microphone_audio_20251029_110412.wav",
+    "screen_audio": "media\\interview_recordings\\session_283_20251029_110412\\screen_audio_20251029_110412.wav",
+    "video": "media\\interview_recordings\\session_283_20251029_110412\\interview_video_20251029_110412.webm",
+    "audio": "media\\interview_recordings\\session_283_20251029_110412\\interview_audio_20251029_110412.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

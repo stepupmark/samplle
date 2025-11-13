@@ -1,0 +1,299 @@
+<!-- Enhanced Recording Fix -->
+<script>
+// Simplified and more reliable recording implementation
+async function startEnhancedRecording() {
+    try {
+        console.log('🎥 Starting simplified enhanced recording...');
+        
+        // Step 1: Try to get screen + audio first
+        let screenStream = null;
+        let cameraStream = null;
+        
+        try {
+            console.log('🖥️ Requesting screen sharing...');
+            screenStream = await navigator.mediaDevices.getDisplayMedia({
+                video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+                audio: true
+            });
+            console.log('✅ Screen sharing granted');
+        } catch (screenError) {
+            console.warn('⚠️ Screen sharing denied or failed:', screenError.message);
+        }
+        
+        // Step 2: Get camera + microphone
+        try {
+            console.log('📹 Requesting camera and microphone...');
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { width: { ideal: 640 }, height: { ideal: 480 } },
+                audio: true
+            });
+            console.log('✅ Camera and microphone granted');
+        } catch (cameraError) {
+            console.error('❌ Camera/microphone denied:', cameraError.message);
+            throw new Error('Camera and microphone access required for recording');
+        }
+        
+        // Step 3: Decide recording strategy based on available streams
+        let recordingStream;
+        let recordingType;
+        
+        if (screenStream && cameraStream) {
+            // Create picture-in-picture recording
+            recordingStream = await createPictureInPictureRecording(screenStream, cameraStream);
+            recordingType = 'screen_camera_audio';
+        } else if (screenStream) {
+            // Screen only
+            recordingStream = screenStream;
+            recordingType = 'screen_audio';
+        } else {
+            // Camera only fallback
+            recordingStream = cameraStream;
+            recordingType = 'camera_audio';
+        }
+        
+        // Step 4: Start recording with the chosen stream
+        console.log(`🎬 Starting ${recordingType} recording...`);
+        
+        recordedChunks = [];
+        
+        // Use simple, reliable MIME type
+        let options = {};
+        if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+            options.mimeType = 'video/webm;codecs=vp8,opus';
+        } else if (MediaRecorder.isTypeSupported('video/webm')) {
+            options.mimeType = 'video/webm';
+        }
+        
+        videoRecorder = new MediaRecorder(recordingStream, options);
+        
+        videoRecorder.ondataavailable = function(event) {
+            if (event.data.size > 0) {
+                recordedChunks.push(event.data);
+                console.log(`📦 Recorded chunk: ${event.data.size} bytes`);
+            }
+        };
+        
+        videoRecorder.onstop = function() {
+            console.log('🛑 Recording stopped');
+            downloadVideoRecording();
+            cleanupStreams();
+        };
+        
+        videoRecorder.onerror = function(event) {
+            console.error('❌ Recording error:', event.error);
+        };
+        
+        // Start recording
+        videoRecorder.start(1000); // 1-second chunks
+        
+        // Store streams for cleanup
+        window.activeScreenStream = screenStream;
+        window.activeCameraStream = cameraStream;
+        window.activeRecordingStream = recordingStream;
+        
+        // Verify recording started
+        setTimeout(() => {
+            if (videoRecorder.state === 'recording') {
+                console.log('✅ Recording started successfully!');
+                updateRecordingStatusPanel('active');
+                showRecordingStatus(`✅ ${recordingType} recording active`, 'success');
+            } else {
+                console.error('❌ Recording failed to start');
+                updateRecordingStatusPanel('error');
+                showRecordingStatus('❌ Recording failed to start', 'error');
+            }
+        }, 500);
+        
+    } catch (error) {
+        console.error('❌ Enhanced recording setup failed:', error);
+        updateRecordingStatusPanel('error');
+        showRecordingStatus('❌ Recording setup failed: ' + error.message, 'error');
+        
+        // Try basic camera recording as last resort
+        try {
+            await startBasicCameraRecording();
+        } catch (basicError) {
+            console.error('❌ All recording methods failed:', basicError);
+            showRecordingStatus('❌ All recording methods failed', 'error');
+        }
+    }
+}
+
+// Create picture-in-picture recording using canvas
+async function createPictureInPictureRecording(screenStream, cameraStream) {
+    console.log('🎨 Creating picture-in-picture composition...');
+    
+    // Create canvas for composition
+    const canvas = document.createElement('canvas');
+    canvas.width = 1920;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+    
+    // Create video elements
+    const screenVideo = document.createElement('video');
+    const cameraVideo = document.createElement('video');
+    
+    screenVideo.srcObject = screenStream;
+    cameraVideo.srcObject = cameraStream;
+    
+    screenVideo.autoplay = true;
+    cameraVideo.autoplay = true;
+    screenVideo.muted = true;
+    cameraVideo.muted = true;
+    
+    // Wait for videos to load
+    await new Promise((resolve) => {
+        let loadedCount = 0;
+        const checkLoaded = () => {
+            loadedCount++;
+            if (loadedCount === 2) resolve();
+        };
+        
+        screenVideo.addEventListener('loadedmetadata', checkLoaded);
+        cameraVideo.addEventListener('loadedmetadata', checkLoaded);
+    });
+    
+    console.log('📹 Videos loaded, starting composition...');
+    
+    // Start composition loop
+    let isComposing = true;
+    
+    function compose() {
+        if (!isComposing) return;
+        
+        // Clear canvas
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw screen (full size)
+        if (screenVideo.readyState >= 2) {
+            ctx.drawImage(screenVideo, 0, 0, canvas.width, canvas.height);
+        }
+        
+        // Draw camera (picture-in-picture, bottom-right)
+        if (cameraVideo.readyState >= 2) {
+            const camWidth = 320;
+            const camHeight = 240;
+            const camX = canvas.width - camWidth - 20;
+            const camY = canvas.height - camHeight - 20;
+            
+            // Draw white border
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(camX - 2, camY - 2, camWidth + 4, camHeight + 4);
+            
+            // Draw camera video
+            ctx.drawImage(cameraVideo, camX, camY, camWidth, camHeight);
+        }
+        
+        // Draw recording indicator
+        ctx.fillStyle = '#ff0000';
+        ctx.beginPath();
+        ctx.arc(30, 30, 10, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        requestAnimationFrame(compose);
+    }
+    
+    compose();
+    
+    // Create stream from canvas
+    const canvasStream = canvas.captureStream(30);
+    
+    // Combine canvas video with audio from both sources
+    const tracks = [...canvasStream.getVideoTracks()];
+    
+    // Add audio tracks
+    screenStream.getAudioTracks().forEach(track => tracks.push(track));
+    cameraStream.getAudioTracks().forEach(track => tracks.push(track));
+    
+    const combinedStream = new MediaStream(tracks);
+    
+    // Store cleanup function
+    window.stopComposition = () => {
+        isComposing = false;
+    };
+    
+    console.log(`✅ Composition created: ${tracks.length} tracks`);
+    return combinedStream;
+}
+
+// Basic camera-only recording fallback
+async function startBasicCameraRecording() {
+    console.log('🔄 Starting basic camera recording...');
+    
+    const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: true
+    });
+    
+    recordedChunks = [];
+    videoRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    
+    videoRecorder.ondataavailable = event => {
+        if (event.data.size > 0) recordedChunks.push(event.data);
+    };
+    
+    videoRecorder.onstop = () => {
+        downloadVideoRecording();
+        stream.getTracks().forEach(track => track.stop());
+    };
+    
+    videoRecorder.start(1000);
+    
+    window.activeRecordingStream = stream;
+    
+    console.log('✅ Basic camera recording started');
+    updateRecordingStatusPanel('warning');
+    showRecordingStatus('✅ Basic camera recording active', 'warning');
+}
+
+// Enhanced stop recording
+async function stopEnhancedRecording() {
+    console.log('🛑 Stopping enhanced recording...');
+    
+    try {
+        if (videoRecorder && videoRecorder.state === 'recording') {
+            videoRecorder.stop();
+        }
+        
+        // Stop composition
+        if (window.stopComposition) {
+            window.stopComposition();
+        }
+        
+        cleanupStreams();
+        
+        updateRecordingStatusPanel('stopped');
+        showRecordingStatus('🛑 Recording stopped', 'info');
+        
+    } catch (error) {
+        console.error('❌ Error stopping recording:', error);
+        updateRecordingStatusPanel('error');
+        showRecordingStatus('❌ Error stopping recording', 'error');
+    }
+}
+
+// Clean up all streams
+function cleanupStreams() {
+    console.log('🧹 Cleaning up streams...');
+    
+    [window.activeScreenStream, window.activeCameraStream, window.activeRecordingStream].forEach(stream => {
+        if (stream) {
+            stream.getTracks().forEach(track => {
+                track.stop();
+                console.log(`🛑 Stopped ${track.kind} track`);
+            });
+        }
+    });
+    
+    window.activeScreenStream = null;
+    window.activeCameraStream = null;
+    window.activeRecordingStream = null;
+}
+
+// Replace the original startVideoRecording function
+window.startVideoRecording = startEnhancedRecording;
+window.stopVideoRecording = stopEnhancedRecording;
+
+console.log('✅ Enhanced recording fix loaded');
+</script>

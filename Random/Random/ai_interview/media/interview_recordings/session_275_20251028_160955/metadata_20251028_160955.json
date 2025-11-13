@@ -1,0 +1,38 @@
+{
+  "session_id": 275,
+  "candidate_info": {
+    "name": "Candidate_275",
+    "session_id": 275,
+    "role": "Pilot",
+    "resume_id": 277
+  },
+  "start_time": "2025-10-28T16:09:55.665732",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_275_20251028_160955\\screen_capture_20251028_160955.webm",
+    "camera_feed": "media\\interview_recordings\\session_275_20251028_160955\\camera_feed_20251028_160955.webm",
+    "combined_video": "media\\interview_recordings\\session_275_20251028_160955\\interview_combined_20251028_160955.webm",
+    "microphone_audio": "media\\interview_recordings\\session_275_20251028_160955\\microphone_audio_20251028_160955.wav",
+    "screen_audio": "media\\interview_recordings\\session_275_20251028_160955\\screen_audio_20251028_160955.wav",
+    "video": "media\\interview_recordings\\session_275_20251028_160955\\interview_video_20251028_160955.webm",
+    "audio": "media\\interview_recordings\\session_275_20251028_160955\\interview_audio_20251028_160955.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

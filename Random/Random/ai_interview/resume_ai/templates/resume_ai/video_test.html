@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Recording Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .status-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .video-preview {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .preview-container {
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .preview-container video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .preview-container canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .preview-label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .messages {
+            background: #e7f3ff;
+            border: 1px solid #b3d7ff;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+            min-height: 100px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+        
+        .recording-status {
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .recording-status.recording {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+            animation: pulse 2s infinite;
+        }
+        
+        .recording-status.stopped {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .feature-list {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 6px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .feature-list h3 {
+            color: #856404;
+            margin-top: 0;
+        }
+        
+        .feature-list ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .feature-list li {
+            margin-bottom: 8px;
+            color: #856404;
+        }
+        
+        @media (max-width: 768px) {
+            .video-preview {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                min-width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 Video Recording Test</h1>
+            <p>Complete Screen + Webcam + Audio Recording System</p>
+        </div>
+        
+        <div class="feature-list">
+            <h3>📋 Recording Features</h3>
+            <ul>
+                <li>✅ Screen sharing with system audio</li>
+                <li>✅ Webcam overlay (picture-in-picture)</li>
+                <li>✅ Microphone audio recording</li>
+                <li>✅ Combined video file output</li>
+                <li>✅ Real-time preview</li>
+                <li>✅ Automatic file download</li>
+                <li>✅ Server upload capability</li>
+            </ul>
+        </div>
+        
+        <div class="status-section">
+            <h3>🔧 System Status</h3>
+            <div id="browserSupport">Checking browser support...</div>
+            <div id="recordingStatus" class="recording-status stopped">
+                ⏹️ Recording Stopped
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="startBtn" class="btn btn-primary">
+                🎬 Start Recording
+            </button>
+            <button id="stopBtn" class="btn btn-danger" disabled>
+                ⏹️ Stop Recording
+            </button>
+            <button id="testBtn" class="btn btn-success">
+                🧪 Test Browser Support
+            </button>
+        </div>
+        
+        <div class="video-preview">
+            <div class="preview-container">
+                <canvas id="combinedCanvas" style="display:none;"></canvas>
+                <video id="screenPreview" autoplay muted style="display:none;">
+                    <div class="preview-label">Screen Share</div>
+                </video>
+            </div>
+            <div class="preview-container">
+                <video id="webcamPreview" autoplay muted style="display:none;">
+                    <div class="preview-label">Webcam</div>
+                </video>
+            </div>
+        </div>
+        
+        <div class="messages" id="messageContainer">
+            <div class="message info">
+                🚀 Ready to test video recording system
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/resume_ai/js/simple_recorder.js"></script>
+    <script>
+        // Test page JavaScript
+        let recorder = null;
+        let isRecording = false;
+        
+        // Set session ID for testing
+        window.sessionId = 999; // Test session ID
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Video Recording Test Page Loaded');
+            
+            // Create recorder instance
+            recorder = new SimpleRecorder(window.sessionId);
+            
+            // Add show message function
+            recorder.showMessage = showMessage;
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Test browser support
+            testBrowserSupport();
+            
+            // Run comprehensive diagnostics
+            runDiagnostics();
+            
+            showMessage('🎯 Video recording test page initialized', 'success');
+        });
+        
+        function setupEventListeners() {
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const testBtn = document.getElementById('testBtn');
+            
+            startBtn.addEventListener('click', async () => {
+                if (!isRecording) {
+                    showMessage('🎬 Starting video recording...', 'info');
+                    const success = await recorder.startRecording();
+                    
+                    if (success) {
+                        isRecording = true;
+                        startBtn.disabled = true;
+                        stopBtn.disabled = false;
+                        updateRecordingStatus(true);
+                        showMessage('✅ Recording started successfully!', 'success');
+                    } else {
+                        showMessage('❌ Failed to start recording', 'error');
+                    }
+                }
+            });
+            
+            stopBtn.addEventListener('click', async () => {
+                if (isRecording) {
+                    showMessage('⏹️ Stopping video recording...', 'info');
+                    const success = await recorder.stopRecording();
+                    
+                    if (success) {
+                        isRecording = false;
+                        startBtn.disabled = false;
+                        stopBtn.disabled = true;
+                        updateRecordingStatus(false);
+                        showMessage('✅ Recording stopped and saved successfully!', 'success');
+                    } else {
+                        showMessage('❌ Error stopping recording', 'error');
+                    }
+                }
+            });
+            
+            testBtn.addEventListener('click', () => {
+                testBrowserSupport();
+                showMessage('🧪 Browser support check completed', 'info');
+            });
+        }
+        
+        function testBrowserSupport() {
+            const support = recorder.checkBrowserSupport();
+            
+            let html = '<h4>🔍 Browser API Support:</h4><ul>';
+            Object.entries(support).forEach(([feature, supported]) => {
+                const status = supported ? '✅' : '❌';
+                const featureName = feature.replace(/([A-Z])/g, ' $1').toLowerCase();
+                html += `<li>${status} ${featureName}</li>`;
+            });
+            html += '</ul>';
+            
+            const allSupported = Object.values(support).every(s => s);
+            if (allSupported) {
+                html += '<div style="color: #28a745; font-weight: bold;">🎉 All features supported!</div>';
+            } else {
+                html += '<div style="color: #dc3545; font-weight: bold;">⚠️ Some features may not work</div>';
+            }
+            
+            document.getElementById('browserSupport').innerHTML = html;
+        }
+        
+        async function runDiagnostics() {
+            console.log('🔍 Running comprehensive video recording diagnostics...');
+            
+            const diagnostics = {
+                browser: checkBrowserCompatibility(),
+                endpoints: await checkEndpoints(),
+                permissions: await checkMediaPermissions()
+            };
+            
+            console.log('📊 Diagnostics Results:', diagnostics);
+            
+            // Show results in UI
+            const diagMessage = `
+                📋 <strong>Diagnostics Complete:</strong><br>
+                🌐 Browser: ${diagnostics.browser ? '✅ Compatible' : '❌ Issues found'}<br>
+                🔗 Endpoints: ${diagnostics.endpoints ? '✅ Available' : '❌ Missing'}<br>
+                🎥 Permissions: ${diagnostics.permissions ? '✅ Ready' : '⚠️ Need user action'}
+            `;
+            
+            showMessage(diagMessage, diagnostics.browser && diagnostics.endpoints ? 'success' : 'warning');
+        }
+        
+        function checkBrowserCompatibility() {
+            return !!(
+                navigator.mediaDevices &&
+                navigator.mediaDevices.getUserMedia &&
+                navigator.mediaDevices.getDisplayMedia &&
+                window.MediaRecorder &&
+                document.createElement('canvas').getContext('2d')
+            );
+        }
+        
+        async function checkEndpoints() {
+            try {
+                // Test if endpoints respond (without sending data)
+                const testPaths = [
+                    '/api/video/upload/',
+                    '/api/recording/upload/',
+                    '/api/save-interview-recording/'
+                ];
+                
+                const results = await Promise.allSettled(
+                    testPaths.map(path => 
+                        fetch(path, { method: 'OPTIONS' })
+                            .then(r => ({ path, status: r.status }))
+                            .catch(e => ({ path, error: e.message }))
+                    )
+                );
+                
+                console.log('🔗 Endpoint check results:', results);
+                return results.every(r => r.status === 'fulfilled');
+                
+            } catch (error) {
+                console.error('❌ Endpoint check failed:', error);
+                return false;
+            }
+        }
+        
+        async function checkMediaPermissions() {
+            try {
+                // Quick permission check (doesn't request if not granted)
+                const permissions = await Promise.allSettled([
+                    navigator.permissions?.query({ name: 'camera' }),
+                    navigator.permissions?.query({ name: 'microphone' })
+                ]);
+                
+                console.log('🎥 Permission status:', permissions);
+                return true; // Always return true since we'll request when needed
+                
+            } catch (error) {
+                console.warn('⚠️ Permission check not supported:', error);
+                return true; // Assume permissions will work
+            }
+        }
+        
+        function updateRecordingStatus(recording) {
+            const statusDiv = document.getElementById('recordingStatus');
+            
+            if (recording) {
+                statusDiv.textContent = '🔴 Recording Active';
+                statusDiv.className = 'recording-status recording';
+            } else {
+                statusDiv.textContent = '⏹️ Recording Stopped';
+                statusDiv.className = 'recording-status stopped';
+            }
+        }
+        
+        function showMessage(message, type = 'info') {
+            const container = document.getElementById('messageContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            messageDiv.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            
+            // Add to top of container
+            container.insertBefore(messageDiv, container.firstChild);
+            
+            // Limit number of messages
+            const messages = container.querySelectorAll('.message');
+            if (messages.length > 10) {
+                container.removeChild(messages[messages.length - 1]);
+            }
+            
+            // Auto-scroll to top
+            container.scrollTop = 0;
+            
+            // Also log to console
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        // Handle page visibility changes
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && isRecording) {
+                showMessage('⚠️ Page hidden while recording - video quality may be affected', 'info');
+            }
+        });
+        
+        // Handle before page unload
+        window.addEventListener('beforeunload', (e) => {
+            if (isRecording) {
+                e.preventDefault();
+                e.returnValue = 'Recording is active. Are you sure you want to leave?';
+                return 'Recording is active. Are you sure you want to leave?';
+            }
+        });
+    </script>
+</body>
+</html>

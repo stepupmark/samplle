@@ -1,0 +1,38 @@
+{
+  "session_id": 328,
+  "candidate_info": {
+    "name": "Candidate_328",
+    "session_id": 328,
+    "role": "English Teacher",
+    "resume_id": 329
+  },
+  "start_time": "2025-11-03T11:26:25.482314",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_328_20251103_112625\\screen_capture_20251103_112625.webm",
+    "camera_feed": "media\\interview_recordings\\session_328_20251103_112625\\camera_feed_20251103_112625.webm",
+    "combined_video": "media\\interview_recordings\\session_328_20251103_112625\\interview_combined_20251103_112625.webm",
+    "microphone_audio": "media\\interview_recordings\\session_328_20251103_112625\\microphone_audio_20251103_112625.wav",
+    "screen_audio": "media\\interview_recordings\\session_328_20251103_112625\\screen_audio_20251103_112625.wav",
+    "video": "media\\interview_recordings\\session_328_20251103_112625\\interview_video_20251103_112625.webm",
+    "audio": "media\\interview_recordings\\session_328_20251103_112625\\interview_audio_20251103_112625.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

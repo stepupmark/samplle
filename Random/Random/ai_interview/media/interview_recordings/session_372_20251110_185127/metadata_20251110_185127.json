@@ -1,0 +1,38 @@
+{
+  "session_id": 372,
+  "candidate_info": {
+    "name": "Candidate_372",
+    "session_id": 372,
+    "role": "SEO Specialist",
+    "resume_id": 372
+  },
+  "start_time": "2025-11-10T18:51:27.463458",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_372_20251110_185127\\screen_capture_20251110_185127.webm",
+    "camera_feed": "media\\interview_recordings\\session_372_20251110_185127\\camera_feed_20251110_185127.webm",
+    "combined_video": "media\\interview_recordings\\session_372_20251110_185127\\interview_combined_20251110_185127.webm",
+    "microphone_audio": "media\\interview_recordings\\session_372_20251110_185127\\microphone_audio_20251110_185127.wav",
+    "screen_audio": "media\\interview_recordings\\session_372_20251110_185127\\screen_audio_20251110_185127.wav",
+    "video": "media\\interview_recordings\\session_372_20251110_185127\\interview_video_20251110_185127.webm",
+    "audio": "media\\interview_recordings\\session_372_20251110_185127\\interview_audio_20251110_185127.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}

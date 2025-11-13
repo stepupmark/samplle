@@ -1,0 +1,16 @@
+{
+  "session_id": 136,
+  "candidate_info": {
+    "name": "Candidate_136",
+    "session_id": 136,
+    "role": "Full Stack Developer",
+    "resume_id": 143
+  },
+  "start_time": "2025-10-15T10:21:04.451157",
+  "recording_files": {
+    "video": "media\\interview_recordings\\session_136_20251015_102104\\interview_video_20251015_102104.webm",
+    "audio": "media\\interview_recordings\\session_136_20251015_102104\\interview_audio_20251015_102104.wav"
+  },
+  "voice_questions": [],
+  "proctoring_events": []
+}

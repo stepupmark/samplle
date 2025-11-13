@@ -1,0 +1,38 @@
+{
+  "session_id": 278,
+  "candidate_info": {
+    "name": "Candidate_278",
+    "session_id": 278,
+    "role": "Cyber Security Specialist",
+    "resume_id": 280
+  },
+  "start_time": "2025-10-28T17:39:48.474176",
+  "recording_type": "enhanced",
+  "recording_version": "2.0",
+  "recording_files": {
+    "screen_capture": "media\\interview_recordings\\session_278_20251028_173948\\screen_capture_20251028_173948.webm",
+    "camera_feed": "media\\interview_recordings\\session_278_20251028_173948\\camera_feed_20251028_173948.webm",
+    "combined_video": "media\\interview_recordings\\session_278_20251028_173948\\interview_combined_20251028_173948.webm",
+    "microphone_audio": "media\\interview_recordings\\session_278_20251028_173948\\microphone_audio_20251028_173948.wav",
+    "screen_audio": "media\\interview_recordings\\session_278_20251028_173948\\screen_audio_20251028_173948.wav",
+    "video": "media\\interview_recordings\\session_278_20251028_173948\\interview_video_20251028_173948.webm",
+    "audio": "media\\interview_recordings\\session_278_20251028_173948\\interview_audio_20251028_173948.wav"
+  },
+  "recording_capabilities": {
+    "screen_capture": true,
+    "camera": true,
+    "microphone": true,
+    "screen_audio": true
+  },
+  "recording_settings": {
+    "video_resolution": "1920x1080",
+    "camera_resolution": "320x240",
+    "frame_rate": 30,
+    "audio_sample_rate": 44100,
+    "video_bitrate": 2500000,
+    "audio_bitrate": 128000
+  },
+  "voice_questions": [],
+  "proctoring_events": [],
+  "technical_events": []
+}
